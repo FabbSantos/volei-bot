@@ -232,6 +232,39 @@ const PLANILHA = [
     assert.ok(f.texto && f.texto.includes('NASA 3.0 🚀') && f.texto.includes('• Juca'));
   });
 
+  console.log('\nrevezamento');
+  pelada.adicionarEntrada(lista.id, 'Zé Reserva', 'ze@c.us'); // 19ª: cai na espera
+  const textoLista = () => pelada.montarListaFormatada(lista.id, lista.data_jogo);
+  await caso('#revezade 1 19: Alfa reveza com o Zé (da espera), sem mexer na vaga', async () => {
+    await processarComandoAdmin(porta('#revezade riachuelo 1 19'));
+    assert.match(respostas.pop(), /\*Alfa\* reveza com \*Zé Reserva\*/);
+    assert.match(textoLista(), /1\. Alfa 🔄 Zé Reserva/);
+    assert.match(textoLista(), /19\. Zé Reserva \(reveza c\/ Alfa\)/);
+    assert.strictEqual(pelada.entradasPrincipais(lista.id).length, 18);
+  });
+  await caso('os times não mudam, mas o anúncio sai "Alfa 🔄 Zé Reserva"', async () => {
+    const antes = times.getTimesSalvos(lista.id).times.map((t) => t.jogadores.map((j) => j.nome).join());
+    const enviados = [];
+    await processarComandoAdmin({ ...porta('#timesde riachuelo enviar'), enviarPara: async (_c, t) => { enviados.push(t); } });
+    assert.ok(enviados.pop().includes('• Alfa 🔄 Zé Reserva'));
+    assert.deepStrictEqual(times.getTimesSalvos(lista.id).times.map((t) => t.jogadores.map((j) => j.nome).join()), antes);
+  });
+  await caso('a foto do grupo também leva a reserva', async () => {
+    await processarComandoAdmin(portaFoto('#timesde riachuelo enviar'));
+    assert.ok(fotos.pop().html.includes('Alfa 🔄 Zé Reserva'));
+  });
+  await caso('reserva por nome (fora da lista) e titular na espera recusado', async () => {
+    await processarComandoAdmin(porta('#revezade riachuelo 2 Fulano'));
+    assert.match(textoLista(), /2\. Bravo 🔄 Fulano/);
+    await processarComandoAdmin(porta('#revezade riachuelo 19 3'));
+    assert.match(respostas.pop(), /está na espera/);
+  });
+  await caso('#revezade 1 off desfaz', async () => {
+    await processarComandoAdmin(porta('#revezade riachuelo 1 off'));
+    assert.ok(!/Alfa 🔄/.test(textoLista()));
+    assert.ok(!/reveza c\/ Alfa/.test(textoLista()));
+  });
+
   fecharBanco();
   fs.rmSync(pasta, { recursive: true, force: true });
   if (falhas) {

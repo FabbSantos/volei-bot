@@ -3,6 +3,7 @@
 const fs = require('fs');
 const { comando } = require('../../nucleo/comandos');
 const { paraCentavos, formatarReais } = require('../../nucleo/dinheiro');
+const { normalizarTexto } = require('../../nucleo/texto');
 const grupos = require('../grupos/repositorio');
 const inadimplentes = require('../inadimplentes/repositorio');
 const elenco = require('../elenco/repositorio');
@@ -47,6 +48,11 @@ const REGEX_COMPLEMENTO_NO_NOME = /^mensal(?:istas?)?\s*\+\s*(?:r\$\s*)?(\d{1,4}
 // #complementode riachuelo 5 — cada mensalista completa R$ 5 na lista aberta (0 tira)
 const REGEX_COMPLEMENTO_DE = /^#complementode\s+(.+?)\s+(?:r\$\s*)?(\d{1,4}(?:[.,]\d{1,2})?)$/i;
 const REGEX_VALOR_LISTA_DE =/^#valorlistade\s+(.+?)\s+(?:r\$\s*)?(\d{1,4}(?:[.,]\d{1,2})?)$/i;
+
+// Revezamento (27/11/2026): #revezade riachuelo 16 19 — o 16 (titular, na
+// principal) reveza com o 19 (ou um nome: #revezade riachuelo 16 Vini).
+// "#revezade riachuelo 16 off" desfaz. Não mexe em vaga, times nem pagamento.
+const REGEX_REVEZA_DE = /^#revezade\s+(.+?)\s+(\d{1,3})\s+(?:com\s+)?(.+)$/i;
 
 const nomeDo = (grupo) => grupo.nome || grupo.chat_id;
 
@@ -482,6 +488,39 @@ const valorListaDe = comando(REGEX_VALOR_LISTA_DE, async (msg, m) => {
   return msg.reply(`💰 Lista *${lista.data_jogo}* de *${nomeDo(r.grupo)}*: ${formatarReais(centavos)} por pessoa.`);
 });
 
+const revezaDe = comando(REGEX_REVEZA_DE, async (msg, m) => {
+  const r = resolverGrupo(m[1]);
+  if (r.mensagem) return msg.reply(r.mensagem);
+  const lista = pelada.getListaMaisRecente(r.grupo.chat_id);
+  if (!lista) return msg.reply(`*${nomeDo(r.grupo)}* ainda não tem lista.`);
+  const todos = pelada.listarCombinada(lista.id);
+  const titular = todos[Number(m[2]) - 1];
+  if (!titular) return msg.reply(`Não tem ninguém na posição ${m[2]} da lista ${lista.data_jogo}.`);
+  if (titular.tipo !== 'principal') {
+    return msg.reply(`*${titular.nome}* está na espera — o titular do revezamento tem que estar na principal.`);
+  }
+
+  const resto = m[3].trim();
+  if (/^(off|tirar|desfazer|n[aã]o)$/i.test(resto)) {
+    pelada.setarRevezamento(titular.id, null);
+    return msg.reply(`🔄 *${titular.nome}* não reveza mais com ninguém.`);
+  }
+  // Reserva: posição da lista, alguém da lista pelo nome, ou o nome como veio
+  const porPosicao = /^\d{1,3}$/.test(resto) ? todos[Number(resto) - 1] : null;
+  if (/^\d{1,3}$/.test(resto) && !porPosicao) return msg.reply(`Não tem ninguém na posição ${resto} da lista.`);
+  const busca = normalizarTexto(resto);
+  const pelaLista = porPosicao || todos.find((e) => normalizarTexto(e.nome) === busca)
+    || todos.filter((e) => normalizarTexto(e.nome).startsWith(busca)).reduce((a, e, _, arr) => (arr.length === 1 ? e : a), null);
+  const reserva = pelaLista ? pelaLista.nome : resto;
+  if (pelaLista && pelaLista.id === titular.id) return msg.reply('Titular e reserva são a mesma pessoa 🤔');
+  pelada.setarRevezamento(titular.id, reserva);
+  return msg.reply(
+    `🔄 *${titular.nome}* reveza com *${reserva}* na lista ${lista.data_jogo}. ` +
+    `${titular.nome} continua na vaga e nos times; nos times sai "${titular.nome} 🔄 ${reserva}".` +
+    `${pelaLista && pelaLista.tipo === 'espera' ? `\n(${reserva} continua na espera: se abrir vaga, sobe normalmente.)` : ''}`
+  );
+});
+
 const complementoDe = comando(REGEX_COMPLEMENTO_DE, async (msg, m) => {
   if (nomeEngoliuValor(m[1], m[2])) {
     return msg.reply(`"${m[1]} ${m[2]}" parece ser o nome do grupo — faltou o valor. Ex: *#complementode ${m[1]} ${m[2]} 5*`);
@@ -503,7 +542,7 @@ const complementoDe = comando(REGEX_COMPLEMENTO_DE, async (msg, m) => {
 
 module.exports = {
   comandos: [
-    abrirExtra, abrirLista, complementoDe, cobrarDe, cobrarSubiuDe, renomearDe, adicionarDe, removerDe,
+    abrirExtra, abrirLista, complementoDe, revezaDe, cobrarDe, cobrarSubiuDe, renomearDe, adicionarDe, removerDe,
     editarListaDe, reabrirListaDe, encerrarListaDe, cancelarListaDe, listaDe, pagosDe,
     pagoDe, naoPagoDe, valorDe, valorListaDe,
   ],

@@ -75,7 +75,12 @@ const timesDe = comando(REGEX_TIMES_DE, async (msg, m) => {
   const enviar = modo === 'enviar';
   const refazer = modo === 'refazer' || Boolean(metodoPedido);
   const principal = () => pelada.entradasPrincipais(lista.id);
-  const poucos = (n) => `Só ${n} pessoa(s) na principal da lista ${lista.data_jogo} — não dá pra montar ${quantidade} times.`;
+  // Revezamento: o montador só vê o titular; na hora de MOSTRAR, sai
+  // "Tamara 🔄 Vinicius Pavani" (foto, texto e anúncio)
+  const comReveza = pelada.nomeComReveza(lista.id);
+  const paraMostrar = (ts) => ts.map((t) => ({ ...t, jogadores: t.jogadores.map((j) => ({ ...j, nome: comReveza(j.nome) })) }));
+  const nomesPorTime = (ts) => ts.map((t) => t.jogadores.map((j) => comReveza(j.nome)));
+  const poucos =(n) => `Só ${n} pessoa(s) na principal da lista ${lista.data_jogo} — não dá pra montar ${quantidade} times.`;
 
   if (modo === 'comparar') {
     const gente = principal();
@@ -86,11 +91,11 @@ const timesDe = comando(REGEX_TIMES_DE, async (msg, m) => {
     const foto = await enviarFoto(msg, {
       titulo: `Os dois montadores — ${lista.data_jogo}`,
       subtitulo: 'Nada foi salvo nem enviado',
-      colunas: times.METODOS_COMPARAVEIS.map((mt) => ({ titulo: TITULO_FOTO[mt], times: montadosPor[mt] })),
+      colunas: times.METODOS_COMPARAVEIS.map((mt) => ({ titulo: TITULO_FOTO[mt], times: paraMostrar(montadosPor[mt]) })),
     }, `${cabecalho}\n${praFicar}`);
     if (foto) return null;
     const bloco = (metodo) =>
-      `${ROTULO_METODO[metodo]}\n${montadosPor[metodo].map((t) => `*Time ${t.numero}:* ${t.jogadores.map((j) => j.nome).join(', ')}\n   ${resumoDoTime(t)}`).join('\n')}`;
+      `${ROTULO_METODO[metodo]}\n${montadosPor[metodo].map((t) => `*Time ${t.numero}:* ${t.jogadores.map((j) => comReveza(j.nome)).join(', ')}\n   ${resumoDoTime(t)}`).join('\n')}`;
     return msg.reply(
       `${cabecalho}\n\n${bloco('notas')}\n\n${bloco('perfil')}\n\n` +
       `_${LEGENDA_RESUMO}_\n${praFicar}`
@@ -114,7 +119,7 @@ const timesDe = comando(REGEX_TIMES_DE, async (msg, m) => {
     times.salvarTimes(lista.id, montados, metodo);
   }
 
-  const anuncioGrupo = times.anuncioDosTimes(lista.data_jogo, montados.map((t) => t.jogadores.map((j) => j.nome)), metodo);
+  const anuncioGrupo = times.anuncioDosTimes(lista.data_jogo, nomesPorTime(montados), metodo);
 
   // O que só o ADMIN vê: categorias e funções por time (sem número de nota —
   // 28/10/2026) e quem entrou sem avaliação. Um time por linha: tudo numa
@@ -141,7 +146,7 @@ const timesDe = comando(REGEX_TIMES_DE, async (msg, m) => {
     const foto = await enviarFoto(msg, {
       titulo: `Times — ${lista.data_jogo}`,
       subtitulo: `${TITULO_FOTO[metodo]} | prévia, o grupo não recebeu nada`,
-      colunas: [{ titulo: null, times: montados }],
+      colunas: [{ titulo: null, times: paraMostrar(montados) }],
     }, `📸 *Prévia — o grupo NÃO recebeu nada.* ${ROTULO_METODO[metodo]}${avisoDesconhecidos}${notaFoto}\nGostou? *#timesde ${m[1]} ${quantidade} enviar* (vai pro grupo em foto, só com os nomes). Em texto: *#timesde ${m[1]} texto*`);
     if (foto) return null;
     // sem foto (navegador ocupado?): cai na prévia em texto logo abaixo
@@ -161,7 +166,7 @@ const timesDe = comando(REGEX_TIMES_DE, async (msg, m) => {
     como = await times.anunciarNoGrupo({
       enviarImagemHtml: msg.enviarImagemHtmlPara && ((html, legenda) => msg.enviarImagemHtmlPara(r.grupo.chat_id, html, legenda)),
       enviarTexto: (texto) => msg.enviarPara(r.grupo.chat_id, texto),
-    }, lista.data_jogo, montados.map((t) => t.jogadores.map((j) => j.nome)), metodo);
+    }, lista.data_jogo, nomesPorTime(montados), metodo);
   } catch (err) {
     return msg.reply(`⚠️ Não consegui enviar no grupo (${err.message}).`);
   }

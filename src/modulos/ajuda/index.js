@@ -101,6 +101,7 @@ const TEXTO_AJUDA_ADMIN = `🔧 *Comandos de admin (privado ou grupo de admins)*
 *#valormesde <grupo> 53* — mensalidade · *#vagasmensalistasde <grupo> 12* — vagas
 *#valorde <grupo> 25* — valor padrão por pessoa (vale pras próximas listas)
 *#valorlistade <grupo> 30* — valor só da lista aberta agora (ex: sexta de 3h)
+*#revezade <grupo> 16 19* — o 16 (na principal) reveza com o 19 (ou um nome: *... 16 Vini*); fica "Tamara 🔄 Vini" na lista e nos times, sem mexer em vaga nem times · *... 16 off* desfaz
 *#complementode <grupo> 5* — na lista aberta, cada mensalista completa R$ 5 (o mês pago não basta: fica em dia com o ➕) · *0* tira
 
 *#grupoadmin <chat_id>* — (só no privado) define o grupo de admins; com "off" no fim, desfaz
@@ -142,7 +143,7 @@ async function responderMalformadoNoGrupo(msg, texto) {
 // Qualquer variação dos comandos de admin que não casou é sintaxe errada
 // (ex: "18 -6", "#listade" sem grupo, "#listargrupos x") — responde com o
 // uso em vez de ficar mudo e deixar o admin achando que funcionou
-const MALFORMADO_NO_ADMIN = /^#(ativargrupo|desativargrupo|abrirlistade|editarlistade|encerrarlistade|reabrirlistade|cancelarlistade|listade|pagosde|adminsde|mensalistasde|mensalistade|abrirmensalistasde|fecharmensalistasde|reiniciarmensalistasde|pagomesde|naopagomesde|pagode|naopagode|removerde|adicionarde|renomearde|cobrarde|cobrarsubiude|timesde|importarelencode|fixode|removermensalistade|valormesde|vagasmensalistasde|valorde|valorlistade|complementode|grupoadmin|listargrupos|admin|replays?|comprovante|pagapor|naopagapor|agendalistade|destaquede)\b/i;
+const MALFORMADO_NO_ADMIN = /^#(ativargrupo|desativargrupo|abrirlistade|editarlistade|encerrarlistade|reabrirlistade|cancelarlistade|listade|pagosde|adminsde|mensalistasde|mensalistade|abrirmensalistasde|fecharmensalistasde|reiniciarmensalistasde|pagomesde|naopagomesde|pagode|naopagode|removerde|adicionarde|renomearde|cobrarde|cobrarsubiude|timesde|importarelencode|fixode|removermensalistade|valormesde|vagasmensalistasde|valorde|valorlistade|complementode|revezade|grupoadmin|listargrupos|admin|replays?|comprovante|pagapor|naopagapor|agendalistade|destaquede)\b/i;
 // Comando do grupo de pelada digitado no contexto admin (ex: responder um
 // comprovante encaminhado com #pago) — aponta o equivalente remoto
 const DE_GRUPO_NO_ADMIN = /^#(pago|naopago|valor|valorpadr[aã]o|valormes|mostralista|remover|encerrarlista|lista|mensalistas?|pagomes|naopagomes|fixo|removermensalista|vagasmensalistas|inadimplente|quitado)\b/i;

@@ -91,6 +91,7 @@
 *#valormesde <grupo> 53* — mensalidade · *#vagasmensalistasde <grupo> 12* — vagas
 *#valorde <grupo> 25* — valor padrão por pessoa (vale pras próximas listas)
 *#valorlistade <grupo> 30* — valor só da lista aberta agora (ex: sexta de 3h)
+*#revezade <grupo> 16 19* — o 16 (na principal) reveza com o 19 (ou um nome: *... 16 Vini*); fica "Tamara 🔄 Vini" na lista e nos times, sem mexer em vaga nem times · *... 16 off* desfaz
 *#complementode <grupo> 5* — na lista aberta, cada mensalista completa R$ 5 (o mês pago não basta: fica em dia com o ➕) · *0* tira
 
 *#grupoadmin <chat_id>* — (só no privado) define o grupo de admins; com "off" no fim, desfaz
@@ -189,6 +190,7 @@ Repetir #ativargrupo num grupo já ativo só atualiza o tamanho.
 *#valormesde <grupo> 53* — mensalidade · *#vagasmensalistasde <grupo> 12* — vagas
 *#valorde <grupo> 25* — valor padrão por pessoa (vale pras próximas listas)
 *#valorlistade <grupo> 30* — valor só da lista aberta agora (ex: sexta de 3h)
+*#revezade <grupo> 16 19* — o 16 (na principal) reveza com o 19 (ou um nome: *... 16 Vini*); fica "Tamara 🔄 Vini" na lista e nos times, sem mexer em vaga nem times · *... 16 off* desfaz
 *#complementode <grupo> 5* — na lista aberta, cada mensalista completa R$ 5 (o mês pago não basta: fica em dia com o ➕) · *0* tira
 
 *#grupoadmin <chat_id>* — (só no privado) define o grupo de admins; com "off" no fim, desfaz
@@ -6854,30 +6856,30 @@ Bom jogo! 🔥
 
 === destaque_rodadas (anunciada_em, chat_id, criada_em, id, lista_id, teste)
 
-=== entradas (id, lista_id, mensalista, nome, numero, pago, promovido, timestamp, tipo, valor_pago_centavos)
-{"id":9,"lista_id":2,"mensalista":1,"nome":"Marcel Garcia","numero":"5521900000002@c.us","pago":0,"promovido":0,"timestamp":"2026-09-18T15:03:43.000Z","tipo":"principal","valor_pago_centavos":0}
-{"id":12,"lista_id":2,"mensalista":0,"nome":"Kamila","numero":"5521900000005@c.us","pago":0,"promovido":0,"timestamp":"2026-09-18T15:04:18.000Z","tipo":"principal","valor_pago_centavos":0}
-{"id":13,"lista_id":2,"mensalista":0,"nome":"Thiago Prata","numero":"5521900000006@c.us","pago":0,"promovido":1,"timestamp":"2026-09-18T15:04:25.000Z","tipo":"principal","valor_pago_centavos":0}
-{"id":14,"lista_id":2,"mensalista":0,"nome":"Vini","numero":"5521900000007@c.us","pago":0,"promovido":1,"timestamp":"2026-09-18T15:04:32.000Z","tipo":"principal","valor_pago_centavos":0}
-{"id":16,"lista_id":4,"mensalista":1,"nome":"Aces","numero":"5521900000008@c.us","pago":0,"promovido":0,"timestamp":"2026-09-18T15:13:28.000Z","tipo":"principal","valor_pago_centavos":0}
-{"id":17,"lista_id":4,"mensalista":0,"nome":"Marcel Garcia","numero":"planilha-marcel-garcia@import","pago":0,"promovido":0,"timestamp":"2026-09-18T15:13:29.000Z","tipo":"principal","valor_pago_centavos":0}
-{"id":18,"lista_id":4,"mensalista":0,"nome":"Fabrício Bahiense","numero":"planilha-fabr-cio-bahiense@import","pago":0,"promovido":0,"timestamp":"2026-09-18T15:13:30.000Z","tipo":"principal","valor_pago_centavos":0}
-{"id":19,"lista_id":4,"mensalista":0,"nome":"Kamila Vianna","numero":"planilha-kamila-vianna@import","pago":0,"promovido":0,"timestamp":"2026-09-18T15:13:31.000Z","tipo":"principal","valor_pago_centavos":0}
-{"id":20,"lista_id":4,"mensalista":0,"nome":"Diego Borges","numero":"planilha-diego-borges@import","pago":0,"promovido":0,"timestamp":"2026-09-18T15:13:32.000Z","tipo":"principal","valor_pago_centavos":0}
-{"id":21,"lista_id":4,"mensalista":0,"nome":"Camila Vitorino","numero":"planilha-camila-vitorino@import","pago":0,"promovido":0,"timestamp":"2026-09-18T15:13:33.000Z","tipo":"principal","valor_pago_centavos":0}
-{"id":22,"lista_id":4,"mensalista":0,"nome":"Thiago Prata","numero":"planilha-thiago-prata@import","pago":0,"promovido":0,"timestamp":"2026-09-18T15:13:34.000Z","tipo":"principal","valor_pago_centavos":0}
-{"id":23,"lista_id":4,"mensalista":0,"nome":"Andressa não Urach","numero":"planilha-andressa-n-o-urach@import","pago":0,"promovido":0,"timestamp":"2026-09-18T15:13:35.000Z","tipo":"principal","valor_pago_centavos":0}
-{"id":24,"lista_id":4,"mensalista":0,"nome":"Marcelle","numero":"planilha-marcelle@import","pago":0,"promovido":0,"timestamp":"2026-09-18T15:13:36.000Z","tipo":"principal","valor_pago_centavos":0}
-{"id":25,"lista_id":4,"mensalista":0,"nome":"Carlos Brugger","numero":"planilha-carlos-brugger@import","pago":0,"promovido":0,"timestamp":"2026-09-18T15:13:37.000Z","tipo":"principal","valor_pago_centavos":0}
-{"id":26,"lista_id":4,"mensalista":0,"nome":"W. Luketa","numero":"planilha-w-luketa@import","pago":0,"promovido":0,"timestamp":"2026-09-18T15:13:38.000Z","tipo":"principal","valor_pago_centavos":0}
-{"id":27,"lista_id":4,"mensalista":0,"nome":"Camila W.","numero":"planilha-camila-w-@import","pago":0,"promovido":0,"timestamp":"2026-09-18T15:13:39.000Z","tipo":"principal","valor_pago_centavos":0}
-{"id":28,"lista_id":4,"mensalista":0,"nome":"Pedro Moura","numero":"planilha-pedro-moura@import","pago":0,"promovido":0,"timestamp":"2026-09-18T15:13:40.000Z","tipo":"principal","valor_pago_centavos":0}
-{"id":29,"lista_id":4,"mensalista":0,"nome":"Ryan Araújo","numero":"planilha-ryan-ara-jo@import","pago":0,"promovido":0,"timestamp":"2026-09-18T15:13:41.000Z","tipo":"principal","valor_pago_centavos":0}
-{"id":30,"lista_id":4,"mensalista":0,"nome":"Dvd","numero":"planilha-dvd@import","pago":0,"promovido":0,"timestamp":"2026-09-18T15:13:42.000Z","tipo":"principal","valor_pago_centavos":0}
-{"id":31,"lista_id":4,"mensalista":0,"nome":"Thiago","numero":"planilha-thiago@import","pago":0,"promovido":0,"timestamp":"2026-09-18T15:13:43.000Z","tipo":"principal","valor_pago_centavos":0}
-{"id":32,"lista_id":4,"mensalista":0,"nome":"Vini","numero":"planilha-vini@import","pago":0,"promovido":0,"timestamp":"2026-09-18T15:13:44.000Z","tipo":"principal","valor_pago_centavos":0}
-{"id":33,"lista_id":4,"mensalista":0,"nome":"Aces","numero":"planilha-aces@import","pago":0,"promovido":0,"timestamp":"2026-09-18T15:13:45.000Z","tipo":"principal","valor_pago_centavos":0}
-{"id":34,"lista_id":4,"mensalista":0,"nome":"Stephanie Bastos","numero":"planilha-stephanie-bastos@import","pago":0,"promovido":0,"timestamp":"2026-09-18T15:13:46.000Z","tipo":"principal","valor_pago_centavos":0}
+=== entradas (id, lista_id, mensalista, nome, numero, pago, promovido, reveza_com, timestamp, tipo, valor_pago_centavos)
+{"id":9,"lista_id":2,"mensalista":1,"nome":"Marcel Garcia","numero":"5521900000002@c.us","pago":0,"promovido":0,"reveza_com":null,"timestamp":"2026-09-18T15:03:43.000Z","tipo":"principal","valor_pago_centavos":0}
+{"id":12,"lista_id":2,"mensalista":0,"nome":"Kamila","numero":"5521900000005@c.us","pago":0,"promovido":0,"reveza_com":null,"timestamp":"2026-09-18T15:04:18.000Z","tipo":"principal","valor_pago_centavos":0}
+{"id":13,"lista_id":2,"mensalista":0,"nome":"Thiago Prata","numero":"5521900000006@c.us","pago":0,"promovido":1,"reveza_com":null,"timestamp":"2026-09-18T15:04:25.000Z","tipo":"principal","valor_pago_centavos":0}
+{"id":14,"lista_id":2,"mensalista":0,"nome":"Vini","numero":"5521900000007@c.us","pago":0,"promovido":1,"reveza_com":null,"timestamp":"2026-09-18T15:04:32.000Z","tipo":"principal","valor_pago_centavos":0}
+{"id":16,"lista_id":4,"mensalista":1,"nome":"Aces","numero":"5521900000008@c.us","pago":0,"promovido":0,"reveza_com":null,"timestamp":"2026-09-18T15:13:28.000Z","tipo":"principal","valor_pago_centavos":0}
+{"id":17,"lista_id":4,"mensalista":0,"nome":"Marcel Garcia","numero":"planilha-marcel-garcia@import","pago":0,"promovido":0,"reveza_com":null,"timestamp":"2026-09-18T15:13:29.000Z","tipo":"principal","valor_pago_centavos":0}
+{"id":18,"lista_id":4,"mensalista":0,"nome":"Fabrício Bahiense","numero":"planilha-fabr-cio-bahiense@import","pago":0,"promovido":0,"reveza_com":null,"timestamp":"2026-09-18T15:13:30.000Z","tipo":"principal","valor_pago_centavos":0}
+{"id":19,"lista_id":4,"mensalista":0,"nome":"Kamila Vianna","numero":"planilha-kamila-vianna@import","pago":0,"promovido":0,"reveza_com":null,"timestamp":"2026-09-18T15:13:31.000Z","tipo":"principal","valor_pago_centavos":0}
+{"id":20,"lista_id":4,"mensalista":0,"nome":"Diego Borges","numero":"planilha-diego-borges@import","pago":0,"promovido":0,"reveza_com":null,"timestamp":"2026-09-18T15:13:32.000Z","tipo":"principal","valor_pago_centavos":0}
+{"id":21,"lista_id":4,"mensalista":0,"nome":"Camila Vitorino","numero":"planilha-camila-vitorino@import","pago":0,"promovido":0,"reveza_com":null,"timestamp":"2026-09-18T15:13:33.000Z","tipo":"principal","valor_pago_centavos":0}
+{"id":22,"lista_id":4,"mensalista":0,"nome":"Thiago Prata","numero":"planilha-thiago-prata@import","pago":0,"promovido":0,"reveza_com":null,"timestamp":"2026-09-18T15:13:34.000Z","tipo":"principal","valor_pago_centavos":0}
+{"id":23,"lista_id":4,"mensalista":0,"nome":"Andressa não Urach","numero":"planilha-andressa-n-o-urach@import","pago":0,"promovido":0,"reveza_com":null,"timestamp":"2026-09-18T15:13:35.000Z","tipo":"principal","valor_pago_centavos":0}
+{"id":24,"lista_id":4,"mensalista":0,"nome":"Marcelle","numero":"planilha-marcelle@import","pago":0,"promovido":0,"reveza_com":null,"timestamp":"2026-09-18T15:13:36.000Z","tipo":"principal","valor_pago_centavos":0}
+{"id":25,"lista_id":4,"mensalista":0,"nome":"Carlos Brugger","numero":"planilha-carlos-brugger@import","pago":0,"promovido":0,"reveza_com":null,"timestamp":"2026-09-18T15:13:37.000Z","tipo":"principal","valor_pago_centavos":0}
+{"id":26,"lista_id":4,"mensalista":0,"nome":"W. Luketa","numero":"planilha-w-luketa@import","pago":0,"promovido":0,"reveza_com":null,"timestamp":"2026-09-18T15:13:38.000Z","tipo":"principal","valor_pago_centavos":0}
+{"id":27,"lista_id":4,"mensalista":0,"nome":"Camila W.","numero":"planilha-camila-w-@import","pago":0,"promovido":0,"reveza_com":null,"timestamp":"2026-09-18T15:13:39.000Z","tipo":"principal","valor_pago_centavos":0}
+{"id":28,"lista_id":4,"mensalista":0,"nome":"Pedro Moura","numero":"planilha-pedro-moura@import","pago":0,"promovido":0,"reveza_com":null,"timestamp":"2026-09-18T15:13:40.000Z","tipo":"principal","valor_pago_centavos":0}
+{"id":29,"lista_id":4,"mensalista":0,"nome":"Ryan Araújo","numero":"planilha-ryan-ara-jo@import","pago":0,"promovido":0,"reveza_com":null,"timestamp":"2026-09-18T15:13:41.000Z","tipo":"principal","valor_pago_centavos":0}
+{"id":30,"lista_id":4,"mensalista":0,"nome":"Dvd","numero":"planilha-dvd@import","pago":0,"promovido":0,"reveza_com":null,"timestamp":"2026-09-18T15:13:42.000Z","tipo":"principal","valor_pago_centavos":0}
+{"id":31,"lista_id":4,"mensalista":0,"nome":"Thiago","numero":"planilha-thiago@import","pago":0,"promovido":0,"reveza_com":null,"timestamp":"2026-09-18T15:13:43.000Z","tipo":"principal","valor_pago_centavos":0}
+{"id":32,"lista_id":4,"mensalista":0,"nome":"Vini","numero":"planilha-vini@import","pago":0,"promovido":0,"reveza_com":null,"timestamp":"2026-09-18T15:13:44.000Z","tipo":"principal","valor_pago_centavos":0}
+{"id":33,"lista_id":4,"mensalista":0,"nome":"Aces","numero":"planilha-aces@import","pago":0,"promovido":0,"reveza_com":null,"timestamp":"2026-09-18T15:13:45.000Z","tipo":"principal","valor_pago_centavos":0}
+{"id":34,"lista_id":4,"mensalista":0,"nome":"Stephanie Bastos","numero":"planilha-stephanie-bastos@import","pago":0,"promovido":0,"reveza_com":null,"timestamp":"2026-09-18T15:13:46.000Z","tipo":"principal","valor_pago_centavos":0}
 
 === grupos (ativo, chat_id, eh_admin, id, limite_espera, limite_mensalistas, limite_principal, mes_processado, nome, pre_lista_aberta, primeira_mensagem_em, valor_mes_centavos, valor_padrao_centavos, votantes_ignorados)
 {"ativo":1,"chat_id":"g1@g.us","eh_admin":0,"id":1,"limite_espera":2,"limite_mensalistas":10,"limite_principal":4,"mes_processado":"2026-09","nome":"Vôlei Riachuelo","pre_lista_aberta":1,"primeira_mensagem_em":"2026-09-18T15:00:01.000Z","valor_mes_centavos":6000,"valor_padrao_centavos":0,"votantes_ignorados":"[]"}

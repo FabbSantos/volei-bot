@@ -47,6 +47,9 @@ migrarColunas('entradas', {
   promovido: 'INTEGER NOT NULL DEFAULT 0', // subiu da espera pra principal (prazo de pagamento diferente)
   valor_pago_centavos: 'INTEGER NOT NULL DEFAULT 0',
   mensalista: 'INTEGER NOT NULL DEFAULT 0',
+  // Revezamento (27/11/2026): o titular fica na lista e nos times; a reserva
+  // (só o nome) aparece junto dele — "Tamara 🔄 Vinicius Pavani"
+  reveza_com: 'TEXT',
 });
 
 // Outros módulos guardam coisas penduradas numa lista (times, notas do dia).
@@ -330,15 +333,22 @@ function montarListaFormatada(listaId, dataJogo) {
   // dele (#pago — ex: diferença da sexta de 3h) aparece como ➕.
   // Avulso mostra o ✅ da semana, como sempre.
   const mesPago = mensalistaComMesPago(lista);
+  // Revezamento: "🔄 reserva" no titular; a reserva, se estiver na lista
+  // (na espera), ganha o "reveza c/ titular"
+  const revezas = revezamentosDaLista(listaId);
+  const titularDe = new Map([...revezas].map(([titular, reserva]) => [normalizarTexto(reserva), titular]));
+  const marcaReveza = (p) => (p.reveza_com
+    ? ` 🔄 ${p.reveza_com}`
+    : titularDe.has(normalizarTexto(p.nome)) ? ` (reveza c/ ${titularDe.get(normalizarTexto(p.nome))})` : '');
   const rotulo = (p) => {
     if (p.mensalista) {
-      return `${p.nome} — Mensal${mesPago(p) ? ' ✅' : ''}${p.pago ? ' ➕' : ''}`;
+      return `${p.nome} — Mensal${mesPago(p) ? ' ✅' : ''}${p.pago ? ' ➕' : ''}${marcaReveza(p)}`;
     }
-    return `${p.nome}${p.pago ? ' ✅' : ''}`;
+    return `${p.nome}${p.pago ? ' ✅' : ''}${marcaReveza(p)}`;
   };
 
   const principal = db.prepare(
-    "SELECT nome, pago, numero, mensalista FROM entradas WHERE lista_id = ? AND tipo = 'principal' ORDER BY timestamp ASC, id ASC"
+    "SELECT nome, pago, numero, mensalista, reveza_com FROM entradas WHERE lista_id = ? AND tipo = 'principal' ORDER BY timestamp ASC, id ASC"
   ).all(listaId);
 
   let texto = `📋 *${lista?.nome || 'Lista do vôlei'} — ${dataJogo}*\n`;
@@ -352,7 +362,7 @@ function montarListaFormatada(listaId, dataJogo) {
     : '_(vazia)_';
 
   const espera = db.prepare(
-    "SELECT nome, pago, numero, mensalista FROM entradas WHERE lista_id = ? AND tipo = 'espera' ORDER BY timestamp ASC, id ASC"
+    "SELECT nome, pago, numero, mensalista, reveza_com FROM entradas WHERE lista_id = ? AND tipo = 'espera' ORDER BY timestamp ASC, id ASC"
   ).all(listaId);
   // Grupo sem espera (--0) não mostra a seção, a não ser que alguém tenha
   // sobrado nela (ex: lista foi encolhida depois de cheia)
@@ -497,6 +507,24 @@ function marcarLembreteEnviado(listaId, hoje) {
 
 // Lista combinada (principal seguido de espera), na ordem de exibição/numeração.
 // id como desempate: entradas semeadas em lote podem cair no mesmo milissegundo
+// Revezamento: o admin aponta o titular (posição) e a reserva (nome). Não
+// mexe em vaga, espera, pagamento nem times — é só a marca.
+function setarRevezamento(entradaId, reserva) {
+  db.prepare('UPDATE entradas SET reveza_com = ? WHERE id = ?').run(reserva || null, entradaId);
+}
+
+// Map(nome do titular → nome da reserva) da lista
+function revezamentosDaLista(listaId) {
+  return new Map(db.prepare("SELECT nome, reveza_com FROM entradas WHERE lista_id = ? AND reveza_com IS NOT NULL AND reveza_com != ''")
+    .all(listaId).map((e) => [e.nome, e.reveza_com]));
+}
+
+// "Tamara" → "Tamara 🔄 Vinicius Pavani" (o nome que sai nos times)
+function nomeComReveza(listaId) {
+  const revezas = revezamentosDaLista(listaId);
+  return (nome) => (revezas.has(nome) ? `${nome} 🔄 ${revezas.get(nome)}` : nome);
+}
+
 function listarCombinada(listaId) {
   const principal = db.prepare(
     "SELECT * FROM entradas WHERE lista_id = ? AND tipo = 'principal' ORDER BY timestamp ASC, id ASC"
@@ -615,6 +643,9 @@ module.exports = {
   resumoPagamentos,
   setarValorLista,
   setarComplementoMensal,
+  setarRevezamento,
+  revezamentosDaLista,
+  nomeComReveza,
   listasParaLembrete,
   marcarLembreteEnviado,
 };
