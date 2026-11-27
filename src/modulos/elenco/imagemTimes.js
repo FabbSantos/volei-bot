@@ -87,7 +87,9 @@ function htmlDosTimes({ titulo, subtitulo, colunas }) {
 // A foto que o GRUPO recebe no "enviar": só os nomes, sem pista nenhuma de
 // nota, função ou saque — igual ao texto de sempre, só que bonito.
 // times: [[nome, ...], ...]
-function htmlAnuncio({ dataJogo, versao, times }) {
+// simulacao: o "e se?" — mesmo cartão, mas com fundo roxo, faixa amarela e
+// título de SIMULAÇÃO, pra ninguém confundir com os times que valem
+function htmlAnuncio({ dataJogo, versao, times, simulacao = false }) {
   const porLinha = times.length === 4 ? 2 : Math.min(3, times.length);
   const largura = porLinha * 320 + (porLinha - 1) * 18 + 56;
   const cartoes = times.map((nomes, i) => {
@@ -114,11 +116,14 @@ function htmlAnuncio({ dataJogo, versao, times }) {
   li::before { content: counter(n); display: inline-block; width: 26px; color: var(--cor); font-weight: bold; font-size: 16px; }
   .barra { height: 8px; background: var(--cor); }
   .rodape { text-align: center; margin-top: 22px; font-size: 20px; }
+  ${simulacao ? `#quadro { background: repeating-linear-gradient(135deg, #3b0764 0 40px, #4c1d95 40px 80px); }
+  .faixa { margin: 14px auto 0; display: inline-block; background: #facc15; color: #1f2937; font-weight: bold; font-size: 17px; padding: 8px 16px; border-radius: 8px; }` : ''}
   </style></head><body><div id="quadro">
-  <div class="topo"><h1>🏐 Times da pelada${dataJogo ? ` — ${esc(dataJogo)}` : ''}</h1>
-  <div class="versao">Montados com a ${esc(versao)} 🚀</div></div>
+  <div class="topo"><h1>${simulacao ? '🧪 SIMULAÇÃO' : '🏐 Times da pelada'}${dataJogo ? ` — ${esc(dataJogo)}` : ''}</h1>
+  <div class="versao">${simulacao ? 'E se fosse' : 'Montados'} com a ${esc(versao)}${simulacao ? '?' : ''} 🚀</div>
+  ${simulacao ? '<div class="faixa">⚠️ Só de curiosidade: os times que valem são os que já foram enviados!</div>' : ''}</div>
   <div class="grade">${cartoes}</div>
-  <div class="rodape">Bom jogo! 🔥</div>
+  <div class="rodape">${simulacao ? 'É só teste, hein! 😅' : 'Bom jogo! 🔥'}</div>
   </div></body></html>`;
 }
 

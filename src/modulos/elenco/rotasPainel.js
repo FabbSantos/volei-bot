@@ -194,7 +194,8 @@ function rotasPainel(api, deps = {}) {
   // Publica no grupo EXATAMENTE os times montados/ajustados na página —
   // mesmo texto do #timesde enviar: tecnologia da NASA, zero pistas do método
   api.post('/times/anunciar', async (req, res) => {
-    const { grupo, dataJogo, times: montados, metodo } = req.body || {};
+    // simulacao: true → sai com cara de 🧪 teste ("os que valem já foram enviados")
+    const { grupo, dataJogo, times: montados, metodo, simulacao } = req.body || {};
     if (!deps.enviarPara) {
       return res.status(503).json({ erro: 'Envio pro grupo indisponível (bot desconectado?).' });
     }
@@ -208,7 +209,7 @@ function rotasPainel(api, deps = {}) {
       const como = await times.anunciarNoGrupo({
         enviarImagemHtml: deps.enviarImagemHtmlPara && ((html, legenda) => deps.enviarImagemHtmlPara(grupo, html, legenda)),
         enviarTexto: (texto) => deps.enviarPara(grupo, texto),
-      }, dataJogo, montados.map((t) => (t.jogadores || []).map(comReveza)), times.METODOS.includes(metodo) ? metodo : 'notas');
+      }, dataJogo, montados.map((t) => (t.jogadores || []).map(comReveza)), times.METODOS.includes(metodo) ? metodo : 'notas', { simulacao: simulacao === true });
       res.json({ ok: true, como });
     } catch (err) {
       res.status(502).json({ erro: `Falha ao mandar no grupo: ${err.message}` });

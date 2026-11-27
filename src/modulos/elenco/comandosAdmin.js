@@ -16,7 +16,7 @@ const seed = require('./seed');
 // Dois montadores (13/11/2026): "notas" (o de sempre) e "perfil" (funções,
 // saque e meninas — a planilha do Diego). Dizer o método monta de novo com
 // ele; "comparar" mostra os dois lado a lado sem salvar nada.
-const REGEX_TIMES_DE = /^#timesde\s+(.+?)(?:\s+([2-6]))?(?:\s+(notas|perfil|sorteio|aleat[oó]rio|random))?(?:\s+(enviar|refazer|comparar|foto|texto))?$/i;
+const REGEX_TIMES_DE = /^#timesde\s+(.+?)(?:\s+([2-6]))?(?:\s+(notas|perfil|sorteio|aleat[oó]rio|random))?(?:\s+(enviar|refazer|comparar|foto|texto|simular|simula[cç][aã]o|teste|fake))?$/i;
 const REGEX_IMPORTAR_ELENCO_DE = /^#importarelencode\s+(.+)$/i;
 // Quem conta nas médias: #votos riachuelo (situação), "-nome" tira os
 // votos da pessoa, "+nome" devolve. Só no privado do dono do bot — fora dele o
@@ -71,7 +71,7 @@ const timesDe = comando(REGEX_TIMES_DE, async (msg, m) => {
 
   // aleatório/random são o mesmo sorteio
   const metodoPedido = (m[3] || '').toLowerCase().replace(/^(aleat[oó]rio|random)$/, 'sorteio') || null;
-  const modo = (m[4] || '').toLowerCase();
+  const modo = (m[4] || '').toLowerCase().replace(/^(simula[cç][aã]o|teste|fake)$/, 'simular');
   const enviar = modo === 'enviar';
   const refazer = modo === 'refazer' || Boolean(metodoPedido);
   const principal = () => pelada.entradasPrincipais(lista.id);
@@ -99,6 +99,33 @@ const timesDe = comando(REGEX_TIMES_DE, async (msg, m) => {
     return msg.reply(
       `${cabecalho}\n\n${bloco('notas')}\n\n${bloco('perfil')}\n\n` +
       `_${LEGENDA_RESUMO}_\n${praFicar}`
+    );
+  }
+
+  // Simulação (27/11/2026): "e se fosse com o perfil?" — monta com a MESMA
+  // gente dos times salvos (que já pode ter troca de última hora), NÃO salva
+  // e manda pro grupo com cara de teste. Os times que valem ficam intactos
+  if (modo === 'simular') {
+    const mt = metodoPedido || 'perfil';
+    const atuais = times.getTimesSalvos(lista.id);
+    const gente = atuais?.times?.length
+      ? atuais.times.flatMap((t) => t.jogadores.map((j) => ({ nome: j.nome, numero: j.numero || null })))
+      : principal();
+    if (gente.length < quantidade) return msg.reply(poucos(gente.length));
+    const simulados = times.montarPorMetodo(mt, r.grupo.chat_id, quantidade, gente);
+    let como;
+    try {
+      como = await times.anunciarNoGrupo({
+        enviarImagemHtml: msg.enviarImagemHtmlPara && ((html, legenda) => msg.enviarImagemHtmlPara(r.grupo.chat_id, html, legenda)),
+        enviarTexto: (texto) => msg.enviarPara(r.grupo.chat_id, texto),
+      }, lista.data_jogo, nomesPorTime(simulados), mt, { simulacao: true });
+    } catch (err) {
+      return msg.reply(`⚠️ Não consegui enviar a simulação no grupo (${err.message}).`);
+    }
+    return msg.reply(
+      `🧪 Simulação ${ROTULO_METODO[mt]} enviada no grupo${como === 'foto' ? ' (em foto)' : ''}, com as ${gente.length} pessoas ` +
+      `${atuais?.times?.length ? 'dos times salvos' : 'da principal'}. Nada foi salvo: os times que valem continuam os mesmos.\n` +
+      `Por time:\n${simulados.map((t, i) => `Time ${i + 1}: ${resumoDoTime(t)}`).join('\n')}\n_${LEGENDA_RESUMO}_`
     );
   }
 

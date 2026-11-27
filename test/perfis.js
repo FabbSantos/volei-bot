@@ -231,6 +231,31 @@ const PLANILHA = [
     const f = fotos.pop();
     assert.ok(f.texto && f.texto.includes('NASA 3.0 🚀') && f.texto.includes('• Juca'));
   });
+  await caso('simular: perfil com a gente dos salvos, vai pro grupo como teste e não mexe nos salvos', async () => {
+    // salvos pelas notas, com uma troca manual: o Zé Troca entrou no lugar do Alfa
+    const deAntes = times.getTimesSalvos(lista.id);
+    const base = times.montarPorMetodo('notas', G, 3, pelada.entradasPrincipais(lista.id));
+    base[0].jogadores = base[0].jogadores.map((jg) => (jg.nome === 'Alfa' ? { ...jg, nome: 'Zé Troca' } : jg));
+    if (!JSON.stringify(base).includes('Zé Troca')) base[0].jogadores[0] = { ...base[0].jogadores[0], nome: 'Zé Troca' };
+    times.salvarTimes(lista.id, base, 'notas');
+    const antes = JSON.stringify(times.getTimesSalvos(lista.id).times);
+    await processarComandoAdmin(portaFoto('#timesde riachuelo 3 simular'));
+    const f = fotos.pop();
+    assert.strictEqual(f.chatId, G);
+    assert.ok(f.html.includes('SIMULAÇÃO') && f.html.includes('NASA 3.0') && f.html.includes('Zé Troca'), 'foto de simulação com a gente dos salvos');
+    assert.ok(f.legenda.includes('os times que valem são os que já foram enviados'));
+    assert.match(respostas.pop(), /Simulação .* enviada no grupo \(em foto\).*Nada foi salvo/s);
+    assert.strictEqual(JSON.stringify(times.getTimesSalvos(lista.id).times), antes, 'salvos intactos');
+    assert.strictEqual(times.getTimesSalvos(lista.id).metodo, 'notas');
+    times.salvarTimes(lista.id, deAntes.times, deAntes.metodo); // devolve pros casos de baixo
+  });
+  await caso('"teste" e "fake" também simulam; sem foto vai o texto com o aviso', async () => {
+    await processarComandoAdmin(portaFoto('#timesde riachuelo 3 fake', true));
+    const f = fotos.pop();
+    assert.ok(f.texto.startsWith('🧪 *SIMULAÇÃO*') && f.texto.includes('NASA 3.0'));
+    await processarComandoAdmin(portaFoto('#timesde riachuelo teste'));
+    assert.ok(fotos.pop().html.includes('SIMULAÇÃO'));
+  });
 
   console.log('\nrevezamento');
   pelada.adicionarEntrada(lista.id, 'Zé Reserva', 'ze@c.us'); // 19ª: cai na espera

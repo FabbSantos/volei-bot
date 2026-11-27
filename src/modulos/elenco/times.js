@@ -377,18 +377,26 @@ function anuncioDosTimes(dataJogo, times, metodo = 'notas') {
 
 // Anúncio no grupo: como FOTO (nomes bem espaçados, 13/11/2026); se o print
 // falhar ou o canal não tiver foto, sai o texto de sempre. Devolve 'foto'|'texto'.
-async function anunciarNoGrupo({ enviarImagemHtml, enviarTexto }, dataJogo, nomesPorTime, metodo = 'notas') {
+// simulacao: o "e se?" do #timesde ... simular — mesma foto com cara de
+// teste e legenda avisando que os times que valem são os já enviados
+const AVISO_SIMULACAO = '⚠️ Só de curiosidade: os times que valem são os que já foram enviados!';
+
+async function anunciarNoGrupo({ enviarImagemHtml, enviarTexto }, dataJogo, nomesPorTime, metodo = 'notas', { simulacao = false } = {}) {
   if (enviarImagemHtml) {
     try {
       const imagemTimes = require('./imagemTimes');
-      const html = imagemTimes.htmlAnuncio({ dataJogo, versao: versaoNasa(metodo), times: nomesPorTime });
-      await enviarImagemHtml(html, `🏐 *Times da pelada${dataJogo ? ` — ${dataJogo}` : ''}* 🚀\nBom jogo! 🔥`);
+      const html = imagemTimes.htmlAnuncio({ dataJogo, versao: versaoNasa(metodo), times: nomesPorTime, simulacao });
+      const legenda = simulacao
+        ? `🧪 *SIMULAÇÃO${dataJogo ? ` — ${dataJogo}` : ''}*: e se fosse com a ${versaoNasa(metodo)}?\n${AVISO_SIMULACAO}`
+        : `🏐 *Times da pelada${dataJogo ? ` — ${dataJogo}` : ''}* 🚀\nBom jogo! 🔥`;
+      await enviarImagemHtml(html, legenda);
       return 'foto';
     } catch (err) {
       console.warn(`[times] anúncio em foto falhou (${err.message}) — indo em texto`);
     }
   }
-  await enviarTexto(anuncioDosTimes(dataJogo, nomesPorTime, metodo));
+  const texto = anuncioDosTimes(dataJogo, nomesPorTime, metodo);
+  await enviarTexto(simulacao ? `🧪 *SIMULAÇÃO* — ${AVISO_SIMULACAO}\n\n${texto}` : texto);
   return 'texto';
 }
 
