@@ -231,7 +231,7 @@ const PLANILHA = [
     const f = fotos.pop();
     assert.ok(f.texto && f.texto.includes('NASA 3.0 🚀') && f.texto.includes('• Juca'));
   });
-  await caso('simular: perfil com a gente dos salvos, vai pro grupo como teste e não mexe nos salvos', async () => {
+  await caso('simular: perfil com a gente dos salvos, SÓ no chat dos admins, não mexe nos salvos', async () => {
     // salvos pelas notas, com uma troca manual: o Zé Troca entrou no lugar do Alfa
     const deAntes = times.getTimesSalvos(lista.id);
     const base = times.montarPorMetodo('notas', G, 3, pelada.entradasPrincipais(lista.id));
@@ -239,22 +239,27 @@ const PLANILHA = [
     if (!JSON.stringify(base).includes('Zé Troca')) base[0].jogadores[0] = { ...base[0].jogadores[0], nome: 'Zé Troca' };
     times.salvarTimes(lista.id, base, 'notas');
     const antes = JSON.stringify(times.getTimesSalvos(lista.id).times);
+    respostas.length = 0;
+    const n = fotos.length;
     await processarComandoAdmin(portaFoto('#timesde riachuelo 3 simular'));
+    assert.strictEqual(fotos.length, n + 1, 'uma foto só');
     const f = fotos.pop();
-    assert.strictEqual(f.chatId, G);
-    assert.ok(f.html.includes('SIMULAÇÃO') && f.html.includes('NASA 3.0') && f.html.includes('Zé Troca'), 'foto de simulação com a gente dos salvos');
-    assert.ok(f.legenda.includes('os times que valem são os que já foram enviados'));
-    assert.match(respostas.pop(), /Simulação .* enviada no grupo \(em foto\).*Nada foi salvo/s);
+    assert.strictEqual(f.chatId, undefined, 'nada pro grupo da pelada');
+    assert.ok(f.html.includes('Simulação') && f.html.includes('Pelo perfil') && f.html.includes('Zé Troca'), 'foto com a gente dos salvos');
+    assert.ok(f.legenda.includes('o grupo NÃO recebeu nada'));
+    assert.strictEqual(respostas.length, 0, 'sem texto junto');
     assert.strictEqual(JSON.stringify(times.getTimesSalvos(lista.id).times), antes, 'salvos intactos');
     assert.strictEqual(times.getTimesSalvos(lista.id).metodo, 'notas');
     times.salvarTimes(lista.id, deAntes.times, deAntes.metodo); // devolve pros casos de baixo
   });
-  await caso('"teste" e "fake" também simulam; sem foto vai o texto com o aviso', async () => {
+  await caso('"teste" e "fake" também simulam; sem foto vai em texto, ainda só aqui', async () => {
+    const n = fotos.length;
     await processarComandoAdmin(portaFoto('#timesde riachuelo 3 fake', true));
-    const f = fotos.pop();
-    assert.ok(f.texto.startsWith('🧪 *SIMULAÇÃO*') && f.texto.includes('NASA 3.0'));
+    assert.strictEqual(fotos.length, n, 'nada enviado pra lugar nenhum além da resposta');
+    assert.match(respostas.pop(), /Simulação[\s\S]*grupo NÃO recebeu nada[\s\S]*Time 1/);
     await processarComandoAdmin(portaFoto('#timesde riachuelo teste'));
-    assert.ok(fotos.pop().html.includes('SIMULAÇÃO'));
+    const f = fotos.pop();
+    assert.ok(f.html.includes('Simulação') && f.chatId === undefined);
   });
 
   console.log('\nrevezamento');

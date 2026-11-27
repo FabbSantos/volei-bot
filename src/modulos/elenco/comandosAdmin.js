@@ -104,7 +104,7 @@ const timesDe = comando(REGEX_TIMES_DE, async (msg, m) => {
 
   // Simulação (27/11/2026): "e se fosse com o perfil?" — monta com a MESMA
   // gente dos times salvos (que já pode ter troca de última hora), NÃO salva
-  // e manda pro grupo com cara de teste. Os times que valem ficam intactos
+  // e responde SÓ AQUI (grupo dos admins), NUNCA no grupo da pelada
   if (modo === 'simular') {
     const mt = metodoPedido || 'perfil';
     const atuais = times.getTimesSalvos(lista.id);
@@ -113,19 +113,16 @@ const timesDe = comando(REGEX_TIMES_DE, async (msg, m) => {
       : principal();
     if (gente.length < quantidade) return msg.reply(poucos(gente.length));
     const simulados = times.montarPorMetodo(mt, r.grupo.chat_id, quantidade, gente);
-    let como;
-    try {
-      como = await times.anunciarNoGrupo({
-        enviarImagemHtml: msg.enviarImagemHtmlPara && ((html, legenda) => msg.enviarImagemHtmlPara(r.grupo.chat_id, html, legenda)),
-        enviarTexto: (texto) => msg.enviarPara(r.grupo.chat_id, texto),
-      }, lista.data_jogo, nomesPorTime(simulados), mt, { simulacao: true });
-    } catch (err) {
-      return msg.reply(`⚠️ Não consegui enviar a simulação no grupo (${err.message}).`);
-    }
+    const cabecalho = `🧪 *Simulação ${ROTULO_METODO[mt]}* com as ${gente.length} pessoas ${atuais?.times?.length ? 'dos times salvos' : 'da principal'}. ` +
+      'Só aqui: o grupo NÃO recebeu nada e os times que valem continuam os mesmos.';
+    const foto = await enviarFoto(msg, {
+      titulo: `🧪 Simulação — ${lista.data_jogo}`,
+      subtitulo: `${TITULO_FOTO[mt]} | nada foi salvo nem enviado no grupo`,
+      colunas: [{ titulo: null, times: paraMostrar(simulados) }],
+    }, cabecalho);
+    if (foto) return null;
     return msg.reply(
-      `🧪 Simulação ${ROTULO_METODO[mt]} enviada no grupo${como === 'foto' ? ' (em foto)' : ''}, com as ${gente.length} pessoas ` +
-      `${atuais?.times?.length ? 'dos times salvos' : 'da principal'}. Nada foi salvo: os times que valem continuam os mesmos.\n` +
-      `Por time:\n${simulados.map((t, i) => `Time ${i + 1}: ${resumoDoTime(t)}`).join('\n')}\n_${LEGENDA_RESUMO}_`
+      `${cabecalho}\n\n${simulados.map((t) => `*Time ${t.numero}:* ${t.jogadores.map((j) => comReveza(j.nome)).join(', ')}\n   ${resumoDoTime(t)}`).join('\n')}\n_${LEGENDA_RESUMO}_`
     );
   }
 
