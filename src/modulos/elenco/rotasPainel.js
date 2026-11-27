@@ -191,6 +191,38 @@ function rotasPainel(api, deps = {}) {
     res.json({ ok: true });
   });
 
+  // O "#timesde <grupo> simular" disparado de fora (painel/scripts): responde
+  // SÓ no grupo dos admins, nunca no grupo da pelada. Nada é salvo
+  api.post('/times/simular', async (req, res) => {
+    const { grupo, quantidade, metodo } = req.body || {};
+    if (!deps.enviarPara || !deps.enviarImagemHtmlPara) {
+      return res.status(503).json({ erro: 'Envio indisponível (bot desconectado?).' });
+    }
+    if (!grupo) return res.status(400).json({ erro: 'grupo é obrigatório' });
+    const destino = require('../grupos/repositorio').listarGruposAdmin()[0];
+    if (!destino) return res.status(400).json({ erro: 'Nenhum grupo de admins cadastrado.' });
+    const n = Math.min(6, Math.max(2, parseInt(quantidade, 10) || 3));
+    const mt = times.METODOS.includes(metodo) ? metodo : 'perfil';
+    const { processarComandoAdmin } = require('../../roteador'); // tarde: o roteador carrega este módulo
+    const paraAdmins = (texto) => deps.enviarPara(destino, texto);
+    try {
+      await processarComandoAdmin({
+        body: `#timesde ${grupo} ${n} ${mt} simular`,
+        origem: 'grupoadmin',
+        chatId: destino,
+        autor: 'painel',
+        reply: paraAdmins,
+        enviarImagemHtml: (html, legenda) => deps.enviarImagemHtmlPara(destino, html, legenda),
+        // simular não usa estes, mas nada daqui pode cair no grupo da pelada
+        enviarPara: (_chat, texto) => paraAdmins(texto),
+        enviarImagemHtmlPara: (_chat, html, legenda) => deps.enviarImagemHtmlPara(destino, html, legenda),
+      });
+      res.json({ ok: true, destino });
+    } catch (err) {
+      res.status(502).json({ erro: `Falha ao simular: ${err.message}` });
+    }
+  });
+
   // Publica no grupo EXATAMENTE os times montados/ajustados na página —
   // mesmo texto do #timesde enviar: tecnologia da NASA, zero pistas do método
   api.post('/times/anunciar', async (req, res) => {

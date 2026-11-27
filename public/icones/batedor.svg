@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="512" height="512">
+<g transform="rotate(14 64 70)">
+<path d="M64 134 L64 100" fill="none" stroke="#2563C9" stroke-width="39" stroke-linecap="butt"/><path d="M64 134 L64 100" fill="none" stroke="#3B82F6" stroke-width="36" stroke-linecap="butt"/>
+<path d="M64 100 L64 66" fill="none" stroke="#E39F1F" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/><path d="M64 100 L64 66" fill="none" stroke="#FFCB4C" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<g transform="translate(66 40) rotate(14) scale(1.0 1.0)"><g fill="#E39F1F" stroke="#E39F1F" stroke-width="5" stroke-linejoin="round"><rect x="-26" y="-4" width="10" height="26" rx="5" transform="rotate(-38 -21 18)"/><rect x="-17.5" y="-28" width="9" height="30" rx="4.5"/><rect x="-9.0" y="-36" width="9" height="38" rx="4.5"/><rect x="0.0" y="-35" width="9" height="37" rx="4.5"/><rect x="8.5" y="-28" width="9" height="30" rx="4.5"/><rect x="-17" y="-14" width="34" height="38" rx="13"/></g><g fill="#FFCB4C"><rect x="-26" y="-4" width="10" height="26" rx="5" transform="rotate(-38 -21 18)"/><rect x="-17.5" y="-28" width="9" height="30" rx="4.5"/><rect x="-9.0" y="-36" width="9" height="38" rx="4.5"/><rect x="0.0" y="-35" width="9" height="37" rx="4.5"/><rect x="8.5" y="-28" width="9" height="30" rx="4.5"/><rect x="-17" y="-14" width="34" height="38" rx="13"/></g><line x1="-8.7" y1="-12" x2="-8.7" y2="-4" stroke="#E39F1F" stroke-width="1.6" stroke-linecap="round"/><line x1="0" y1="-12" x2="0" y2="-4" stroke="#E39F1F" stroke-width="1.6" stroke-linecap="round"/><line x1="8.7" y1="-12" x2="8.7" y2="-4" stroke="#E39F1F" stroke-width="1.6" stroke-linecap="round"/></g>
+<g stroke="#FF7A1A" stroke-width="5" stroke-linecap="round">
+<line x1="14" y1="30" x2="26" y2="36"/><line x1="10" y1="50" x2="24" y2="52"/><line x1="18" y1="10" x2="28" y2="20"/>
+</g>
+</svg>

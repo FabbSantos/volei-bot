@@ -384,7 +384,11 @@ const resumoDoTime = (t) => [4, 3, 2, 1]
   .filter(([, n]) => n).map(([e, n]) => `${e}×${n}`).join(' ') || 'sem avaliação';
 // O olhar do perfil: funções (regra do Diego: Função 1; se o time já tem,
 // Função 2), meninas e saque médio — mesma conta do servidor (perfis.js)
-const EMOJI_ROLE = { Batedor: '💥', Bloqueador: '🧱', Levantador: '🎯', Defensor: '🛡️', Receptor: '🙌' };
+// Ícones feitos por nós (27/11/2026) no lugar dos emojis — os mesmos da foto
+const ARQUIVO_ROLE = { Batedor: 'batedor', Bloqueador: 'bloqueador', Levantador: 'levantador', Defensor: 'defensor', Receptor: 'receptor' };
+const icone = (arq, titulo, px = 18) => `<img src="/icones/${arq}.svg" alt="${titulo}" title="${titulo}" style="width:${px}px;height:${px}px;vertical-align:-4px">`;
+const iconeDaFuncao = (r, menina, px) => icone(r === 'Defensor' && menina ? 'defensor_feminino' : ARQUIVO_ROLE[r], r, px);
+const EMOJI_ROLE = Object.fromEntries(Object.entries(ARQUIVO_ROLE).map(([r, arq]) => [r, icone(arq, r)]));
 const PESO_SAQUE = { 'Muito bom': 4, Bom: 3, Normal: 2, Regular: 1, Ruim: 0 };
 function funcoesDoTime(jogadores) {
   const contagem = {};
@@ -692,7 +696,7 @@ $('#btnComparar').addEventListener('click', async () => {
           <ul>${t.jogadores.map((j) => `<li><span>${nomeComMarcas(j)}</span></li>`).join('')}</ul>
         </div>`).join('')}</div>
     </div>`).join('')
-    + '<p class="aviso" style="grid-column:1/-1">💥 batedor · 🧱 bloqueador · 🎯 levantador · 🛡️ defensor · 🙌 receptor · 🎀 meninas · 🏐 saque médio (0 ruim – 4 muito bom). Nada foi salvo: <strong>Usar estes</strong> salva na lista e substitui os times atuais.</p>';
+    + `<p class="aviso" style="grid-column:1/-1">${EMOJI_ROLE.Batedor} batedor • ${EMOJI_ROLE.Bloqueador} bloqueador • ${EMOJI_ROLE.Levantador} levantador • ${EMOJI_ROLE.Defensor} defensor • ${EMOJI_ROLE.Receptor} receptor • 🎀 meninas • 🏐 saque médio (0 ruim – 4 muito bom). Nada foi salvo: <strong>Usar estes</strong> salva na lista e substitui os times atuais.</p>`;
   document.querySelectorAll('[data-usar]').forEach((btn) => btn.addEventListener('click', async () => {
     if (timesAtuais.length && !confirm('Substituir os times salvos (e os ajustes feitos neles) por estes?')) return;
     timesAtuais = comparados[btn.dataset.usar];
@@ -750,7 +754,7 @@ function recalcularTimes() {
 }
 // Nome no cartão: altura, categoria e, se tiver, as funções e o 🎀
 const nomeComMarcas = (j) => {
-  const funcoes = [j.role1, j.role2].filter((r) => r && r !== 'Normal').map((r) => EMOJI_ROLE[r]).join('');
+  const funcoes = [j.role1, j.role2].filter((r, i, a) => ARQUIVO_ROLE[r] && a.indexOf(r) === i).map((r) => iconeDaFuncao(r, j.menina, 20)).join('');
   return `${j.nome}${j.altura === 'alto' ? ' 📏' : ''} ${emojiDaCategoria(j.categoria)}${funcoes ? ` <span class="mut">${funcoes}</span>` : ''}${j.menina ? ' 🎀' : ''}`;
 };
 

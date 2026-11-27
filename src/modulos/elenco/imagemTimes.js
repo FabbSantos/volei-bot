@@ -1,7 +1,27 @@
 // Os times como IMAGEM (13/11/2026): o texto do #timesde comparar ficava
 // ilegível no celular. Aqui só se monta o HTML; quem tira o "print" é o Chrome
 // do bot (whatsapp/print.js). Só admins veem: aparece categoria e perfil.
+const fs = require('fs');
+const path = require('path');
 const perfis = require('./perfis');
+
+// Ícones das funções feitos por nós (27/11/2026) no lugar dos emojis. Ficam em
+// public/icones (o painel usa os mesmos); aqui vão embutidos como data URI,
+// porque a página do print não tem endereço pra buscar arquivo
+const PASTA_ICONES = path.join(__dirname, '..', '..', '..', 'public', 'icones');
+const ARQUIVO_ROLE = { Batedor: 'batedor', Bloqueador: 'bloqueador', Levantador: 'levantador', Defensor: 'defensor', Receptor: 'receptor' };
+const cacheIcones = new Map();
+function icone(nome, classe = 'ic', titulo = '') {
+  if (!cacheIcones.has(nome)) {
+    let uri = null;
+    try { uri = `data:image/svg+xml;base64,${fs.readFileSync(path.join(PASTA_ICONES, `${nome}.svg`)).toString('base64')}`; } catch { /* sem o arquivo: fica sem ícone */ }
+    cacheIcones.set(nome, uri);
+  }
+  const uri = cacheIcones.get(nome);
+  return uri ? `<img class="${classe}" src="${uri}" alt="${esc(titulo)}" title="${esc(titulo)}">` : '';
+}
+// Defensora e "normal" têm versão feminina
+const arquivoDaFuncao = (role, menina) => (role === 'Defensor' && menina ? 'defensor_feminino' : ARQUIVO_ROLE[role]);
 
 const EMOJI_CATEGORIA = { 4: '🔥', 3: '👍', 2: '🙂', 1: '😬' };
 const SAQUE_CURTO = {
@@ -17,9 +37,11 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const decimal = (n) => (n ?? 2).toFixed(1).replace('.', ',');
 
 function linhaJogador(j) {
-  const funcoes = [j.role1, j.role2]
-    .filter((r, i, a) => r && r !== 'Normal' && a.indexOf(r) === i)
-    .map((r, i) => `<span class="f${i ? ' f2' : ''}" title="${esc(r)}">${perfis.EMOJI_ROLE[r] || ''}</span>`).join('');
+  const lista = [j.role1, j.role2].filter((r, i, a) => ARQUIVO_ROLE[r] && a.indexOf(r) === i);
+  // Sem função nenhuma: o bonequinho "normal" (ou a versão feminina)
+  const funcoes = lista.length
+    ? lista.map((r, i) => icone(arquivoDaFuncao(r, j.menina), `ic${i ? ' f2' : ''}`, r)).join('')
+    : icone(j.menina ? 'normal_feminino' : 'normal', 'ic', 'Normal');
   const [curto, cor, fundo] = SAQUE_CURTO[j.saque] || SAQUE_CURTO.Normal;
   return `<li>
     <span class="cat">${EMOJI_CATEGORIA[j.categoria] || '·'}</span>
@@ -31,7 +53,7 @@ function linhaJogador(j) {
 
 function cartaoTime(t, cor) {
   const cont = (pares) => pares.filter(([, n]) => n).map(([e, n]) => `<span class="chip">${e} ${n}</span>`).join('');
-  const funcoes = cont(Object.entries(perfis.EMOJI_ROLE).map(([role, e]) => [e, t.funcoes?.[role] || 0]));
+  const funcoes = cont(Object.entries(ARQUIVO_ROLE).map(([role, arq]) => [icone(arq, 'icp', role), t.funcoes?.[role] || 0]));
   const categorias = cont([4, 3, 2, 1].map((c) => [EMOJI_CATEGORIA[c], t.jogadores.filter((j) => j.categoria === c).length]));
   return `<section class="time" style="--cor:${cor}">
     <header><b>Time ${t.numero}</b><span>${t.jogadores.length} pessoas</span></header>
@@ -70,7 +92,10 @@ function htmlDosTimes({ titulo, subtitulo, colunas }) {
   li:last-child { border-bottom: 0; }
   .cat { width: 22px; text-align: center; }
   .nome { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .marcas { white-space: nowrap; } .f2 { opacity: .45; }
+  .marcas { white-space: nowrap; display: flex; align-items: center; gap: 2px; } .f2 { opacity: .45; }
+  .ic { width: 26px; height: 26px; vertical-align: middle; }
+  .icp { width: 18px; height: 18px; vertical-align: -4px; }
+  .icl { width: 17px; height: 17px; vertical-align: -4px; margin-right: 2px; }
   .saque { font-size: 11px; font-weight: bold; min-width: 26px; text-align: center; padding: 2px 4px; border-radius: 5px; }
   footer { background: #f8fafc; padding: 6px 10px 8px; display: flex; flex-direction: column; gap: 4px; }
   .chip { display: inline-block; font-size: 13px; background: #e2e8f0; border-radius: 10px; padding: 1px 7px; margin: 0 4px 0 0; }
@@ -79,7 +104,7 @@ function htmlDosTimes({ titulo, subtitulo, colunas }) {
   </style></head><body><div id="quadro">
   <h1>${esc(titulo)}</h1>${subtitulo ? `<div class="sub">${esc(subtitulo)}</div>` : ''}
   <div class="colunas">${corpo}</div>
-  <div class="legenda">🔥👍🙂😬 categoria • 💥 batedor • 🧱 bloqueador • 🎯 levantador • 🛡️ defensor • 🙌 receptor (apagado = função 2) • 🎀 menina • 📏 alto<br>
+  <div class="legenda">🔥👍🙂😬 categoria • ${icone('batedor', 'icl')}batedor • ${icone('bloqueador', 'icl')}bloqueador • ${icone('levantador', 'icl')}levantador • ${icone('defensor', 'icl')}defensor • ${icone('receptor', 'icl')}receptor (apagado = função 2) • ${icone('normal', 'icl')}sem função • 🎀 menina • 📏 alto<br>
   Saque: MB muito bom • B bom • N normal • R regular • Ru ruim — 🏐 média do time (0 a 4)</div>
   </div></body></html>`;
 }

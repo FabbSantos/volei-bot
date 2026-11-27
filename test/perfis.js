@@ -202,6 +202,7 @@ const PLANILHA = [
     await processarComandoAdmin(portaFoto('#timesde riachuelo 3 perfil foto'));
     const f = fotos.pop();
     assert.ok(f.html.includes('Pelo perfil') && f.legenda.includes('Prévia'), f.legenda);
+    assert.ok(f.html.includes('data:image/svg+xml;base64,') && !/💥|🧱|🎯|🛡️|🙌/.test(f.html), 'ícones nossos no lugar dos emojis de função');
     assert.strictEqual(times.getTimesSalvos(lista.id).metodo, 'perfil');
   });
   await caso('#timesde sem nada no fim já mostra a prévia em foto', async () => {
@@ -224,7 +225,7 @@ const PLANILHA = [
     const f = fotos.pop();
     assert.strictEqual(f.chatId, G);
     assert.ok(f.html.includes('NASA 3.0') && f.html.includes('Juca'));
-    assert.ok(!/MB|👍|😬|💥|🛡️|🎀|📏|saque|class="cat"/i.test(f.html),'nada de nota, função ou saque na foto do grupo');
+    assert.ok(!/MB|👍|😬|💥|🛡️|🎀|📏|saque|class="cat"|data:image\/svg/i.test(f.html),'nada de nota, função ou saque na foto do grupo');
   });
   await caso('enviar com a foto falhando: vai o texto de sempre', async () => {
     await processarComandoAdmin(portaFoto('#timesde riachuelo enviar', true));
