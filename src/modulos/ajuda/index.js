@@ -64,6 +64,7 @@ const TEXTO_AJUDA_ADMIN = `🔧 *Comandos de admin (privado ou grupo de admins)*
 *#agendalistade <grupo> quarta 13h sexta* — abre a lista sozinho toda semana (fim opcional: *ultima 17 Sexta 3h* pra última sexta do mês) · *... off* desliga · sem nada: mostra a agenda
 *#agendalistade <grupo> dia 20/11 17 mensal 5 Sexta 3h* — data especial (feriado): valor, nome e quanto cada mensalista completa · *... dia 20/11 off* tira
 *#agendalistade <grupo> folga 25/12 01/01* — semana sem jogo: não abre lista, e a última sexta antes dela vira a de 3h · *... folga 25/12 off* devolve o jogo
+*#agendalistade <grupo> dia 04/12 abre 16h* — só nessa semana a lista abre mais tarde (as outras seguem no horário de sempre) · *... abre off* volta
 *#abrirextrade <grupo> 29/09 15* — pelada extra: só os fixos entram sozinhos, e pagam como todo mundo (a mensalidade não cobre)
 *#editarlistade <grupo> 07/08 Nome* — corrige data/nome da lista atual (nome opcional)
 *#encerrarlistade <grupo>* — encerra a lista (trava nomes) e anuncia; com *quieto* no fim, não anuncia

@@ -234,7 +234,28 @@ async function fluxo() {
 
   const folgas = [];
   const aoFolgar = async (a, info) => folgas.push(info);
+  // 02/12: mensalistas abrem 13h, a lista da semana só às 16h
+  await admin('#agendalistade riachuelo dia 04/12 abre 16h');
+  caso('#agendalistade ... dia 04/12 abre 16h: só nessa semana', () => {
+    const t = respostas.at(-1);
+    assert.match(t, /Só nessa semana: a lista de \*04\/12\* abre às \*16h\*\. Nas outras continua 13h/);
+    assert.match(t, /⏰ \*04\/12\*: a lista abre às 16h/);
+    assert.match(t, /• \*04\/12\* — R\$ 12,00 · abre quarta 02\/12 16h/);
+    assert.match(t, /• \*11\/12\* — R\$ 12,00 · abre quarta 09\/12 13h/);
+  });
+  await admin('#agendalistade riachuelo dia 11/12 abre 10h');
+  caso('adiantar não pode: explica', () => assert.match(respostas.at(-1), /dá pra atrasar uma semana, não adiantar/));
+  const vinteSete = pelada.getListaMaisRecente(G);
+  const antesDe16h = abertas.length;
   await agenda.verificar(abrir, br(2, 12, 13), aoFolgar);
+  await agenda.verificar(abrir, br(2, 12, 15, 59), aoFolgar);
+  caso('13h e 15:59: ainda não abre, e a de 27/11 segue aberta', () => {
+    assert.strictEqual(abertas.length, antesDe16h);
+    assert.strictEqual(pelada.getLista(vinteSete.id).status, 'aberta');
+  });
+  await agenda.verificar(abrir, br(2, 12, 16), aoFolgar);
+  caso('16h: abre a 04/12', () => assert.strictEqual(abertas.at(-1).dataJogo, '04/12'));
+  caso('e o horário especial some', () => assert.doesNotMatch(agenda.descrever(agenda.getAgenda(G)), /⏰/));
   await agenda.verificar(abrir, br(9, 12, 13), aoFolgar);
   caso('04/12 e 11/12 abrem normais', () =>
     assert.deepStrictEqual(abertas.slice(-2), [{ dataJogo: '04/12', valor: null, nome: null }, { dataJogo: '11/12', valor: null, nome: null }]));

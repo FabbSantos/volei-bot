@@ -76,6 +76,28 @@ const folgasDo = (chatId) => db.prepare('SELECT data_jogo FROM agenda_folgas WHE
 const especiaisDo = (chatId) => db.prepare('SELECT * FROM agenda_especiais WHERE chat_id = ? ORDER BY data_jogo').all(chatId);
 const especialDe = (chatId, dataJogo) => db.prepare('SELECT * FROM agenda_especiais WHERE chat_id = ? AND data_jogo = ?').get(chatId, dataJogo);
 
+// Abertura mais tarde pra UMA data (02/12/2026: mensalistas abrem 13h e a
+// lista da 04/12 só às 16h, pra dar tempo de pagar o mês e já entrar). Só
+// atrasa — nunca adianta. Some sozinha quando a lista dessa data abre.
+db.exec(`
+  CREATE TABLE IF NOT EXISTS agenda_aberturas (
+    chat_id TEXT NOT NULL,
+    data_jogo TEXT NOT NULL,
+    hora INTEGER NOT NULL,
+    minuto INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (chat_id, data_jogo)
+  );
+`);
+const aberturaDe = (chatId, dataJogo) => db.prepare('SELECT * FROM agenda_aberturas WHERE chat_id = ? AND data_jogo = ?').get(chatId, dataJogo);
+const aberturasDo = (chatId) => db.prepare('SELECT * FROM agenda_aberturas WHERE chat_id = ?').all(chatId)
+  .sort((a, b) => ordemDaData(a.data_jogo) - ordemDaData(b.data_jogo));
+const horaTexto = (h, min) => `${h}h${min ? doisDigitos(min) : ''}`;
+// A hora de abrir da data: a especial, se for mais tarde que a de sempre
+function horaDeAbrir(a, dataJogo) {
+  const e = aberturaDe(a.chat_id, dataJogo);
+  return e && e.hora * 60 + e.minuto > a.hora * 60 + a.minuto ? { hora: e.hora, minuto: e.minuto } : { hora: a.hora, minuto: a.minuto };
+}
+
 
 function lerDia(texto) {
   const t = normalizarTexto(String(texto || '')).replace(/-feira$/, '').trim();
@@ -142,7 +164,8 @@ function programacao(a, valorPadrao, agoraMs = relogio.agora(), semanas = 7) {
     else if (ultima) o = `${a.nome_ultima ? `${a.nome_ultima} ` : ''}${formatarReais(a.valor_ultima)} (última do mês)`;
     else o = valorPadrao ? formatarReais(valorPadrao) : 'valor padrão';
     const abre = new Date(jogo.getTime() - ((a.dia_jogo - a.dia_abertura + 7) % 7) * DIA_MS);
-    linhas.push(`• *${data}* — ${o}${folgas.includes(data) ? '' : ` · abre ${DIAS[a.dia_abertura]} ${dataDe(abre)}`}`);
+    const h = horaDeAbrir(a, data);
+    linhas.push(`• *${data}* — ${o}${folgas.includes(data) ? '' : ` · abre ${DIAS[a.dia_abertura]} ${dataDe(abre)} ${horaTexto(h.hora, h.minuto)}`}`);
   }
   return linhas.join('\n');
 }
@@ -169,7 +192,8 @@ function descrever(a) {
   const ultima = a.valor_ultima != null ? ` · na última ${DIAS[a.dia_jogo]} do mês: ${formatarReais(a.valor_ultima)}${a.nome_ultima ? ` "${a.nome_ultima}"` : ''}` : '';
   const especiais = especiaisDo(a.chat_id).map((e) => `\n   📌 *${e.data_jogo}*: ${formatarReais(e.valor)}${e.nome ? ` "${e.nome}"` : ''}${e.complemento ? ` · mensalistas completam ${formatarReais(e.complemento)}` : ''}`).join('');
   const folgas = folgasDo(a.chat_id).map((d) => `\n   🏖️ *${d}*: sem jogo, não abre lista`).join('');
-  return `${a.ativo ? '🟢' : '⚪ (desligada)'} ${base}${ultima}${especiais}${folgas}`;
+  const aberturas = aberturasDo(a.chat_id).map((e) => `\n   ⏰ *${e.data_jogo}*: a lista abre às ${horaTexto(e.hora, e.minuto)} (só nessa semana)`).join('');
+  return `${a.ativo ? '🟢' : '⚪ (desligada)'} ${base}${ultima}${especiais}${folgas}${aberturas}`;
 }
 
 // Roda a cada minuto. abrir(agenda, { dataJogo, valor, nome }) abre de fato
@@ -197,6 +221,10 @@ async function verificar(abrir, agoraMs = relogio.agora(), aoFolgar = null) {
       continue;
     }
     if (!existente) {
+      // Abertura mais tarde só pra essa data: espera dar a hora
+      const h = horaDeAbrir(a, c.dataJogo);
+      const diaAbertura = c.jogoMs - ((a.dia_jogo - a.dia_abertura + 7) % 7) * DIA_MS;
+      if (agoraMs - BRASILIA_MS < diaAbertura + (h.hora * 60 + h.minuto) * 60_000) continue;
       fecharAnteriores();
       const doDia = especialDe(a.chat_id, c.dataJogo);
       const especial = c.ultimaDoMes && a.valor_ultima != null;
@@ -209,6 +237,7 @@ async function verificar(abrir, agoraMs = relogio.agora(), aoFolgar = null) {
     db.prepare('UPDATE agenda_listas SET ultima_data = ? WHERE chat_id = ?').run(c.dataJogo, a.chat_id);
     db.prepare('DELETE FROM agenda_especiais WHERE chat_id = ? AND data_jogo = ?').run(a.chat_id, c.dataJogo);
     db.prepare('DELETE FROM agenda_folgas WHERE chat_id = ? AND data_jogo = ?').run(a.chat_id, c.dataJogo);
+    db.prepare('DELETE FROM agenda_aberturas WHERE chat_id = ? AND data_jogo = ?').run(a.chat_id, c.dataJogo);
   }
   return abertas;
 }
@@ -258,6 +287,25 @@ const agendaDe = comando(REGEX_AGENDA_DE, (msg, m) => {
   const dia = resto.match(/^dia\s+(\d{1,2})\/(\d{1,2})\s+(.+)$/i);
   if (dia) {
     const dataJogo = `${doisDigitos(Number(dia[1]))}/${doisDigitos(Number(dia[2]))}`;
+    // "dia 04/12 abre 16h": só nessa semana a lista abre mais tarde · "abre off" volta
+    const abre = dia[3].trim().match(/^abre\s+(?:[àa]s\s+)?(.+)$/i);
+    if (abre) {
+      const a = getAgenda(chatId);
+      if (!a) return msg.reply(`*${nomeGrupo}* não tem agenda.`);
+      if (/^(off|tirar|remover|normal)$/i.test(abre[1].trim())) {
+        db.prepare('DELETE FROM agenda_aberturas WHERE chat_id = ? AND data_jogo = ?').run(chatId, dataJogo);
+        return msg.reply(`⏰ A lista de *${dataJogo}* volta a abrir no horário de sempre (${horaTexto(a.hora, a.minuto)}).\n\n📅 ${descrever(getAgenda(chatId))}${vemAi()}`);
+      }
+      const h = lerHora(abre[1]);
+      if (!h) return msg.reply(`Não entendi a hora 🤔 Ex.: *#agendalistade ${m[1]} dia ${dataJogo} abre 16h*`);
+      if (h.hora * 60 + h.minuto <= a.hora * 60 + a.minuto) {
+        return msg.reply(`A agenda já abre às ${horaTexto(a.hora, a.minuto)} — dá pra atrasar uma semana, não adiantar. Pra adiantar, abre na mão com *#abrirlistade*.`);
+      }
+      if (pelada.listasDoGrupo(chatId).some((l) => l.data_jogo === dataJogo)) return msg.reply(`A lista de *${dataJogo}* já existe — não tem mais o que atrasar.`);
+      db.prepare(`INSERT INTO agenda_aberturas (chat_id, data_jogo, hora, minuto) VALUES (?, ?, ?, ?)
+        ON CONFLICT(chat_id, data_jogo) DO UPDATE SET hora = excluded.hora, minuto = excluded.minuto`).run(chatId, dataJogo, h.hora, h.minuto);
+      return msg.reply(`⏰ Só nessa semana: a lista de *${dataJogo}* abre às *${horaTexto(h.hora, h.minuto)}*. Nas outras continua ${horaTexto(a.hora, a.minuto)}.\n\n📅 ${descrever(getAgenda(chatId))}${vemAi()}`);
+    }
     if (/^(off|tirar|remover)$/i.test(dia[3].trim())) {
       const r2 = db.prepare('DELETE FROM agenda_especiais WHERE chat_id = ? AND data_jogo = ?').run(chatId, dataJogo);
       return msg.reply(r2.changes ? `📌 ${dataJogo} volta a abrir como uma ${DIAS[getAgenda(chatId)?.dia_jogo ?? 5]} qualquer.` : `${dataJogo} não tinha nada especial.`);
