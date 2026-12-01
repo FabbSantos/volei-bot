@@ -78,6 +78,10 @@ function fimDoJogoMs(lista) {
   if (doNome) {
     hora = Number(doNome[1]);
     if (hora < 12) hora += 24; // "22h ~ 0h" acaba no dia seguinte
+  } else if (/\b3\s*h\b/i.test(String(lista.nome || ''))) {
+    // "Sexta 3h": até meia-noite, mesmo fora da última do mês (feriado de
+    // 20/11, ou 18/12/2026, a última antes da folga de fim de ano)
+    hora = 24;
   } else {
     const ultimaDoMes = new Date(dia + 7 * DIA_MS - BRASILIA_MS).getUTCMonth() !== new Date(dia - BRASILIA_MS).getUTCMonth();
     hora = ultimaDoMes ? 24 : 23;

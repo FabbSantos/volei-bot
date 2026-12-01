@@ -112,10 +112,22 @@ async function abrirListaAgendada(agendaDoGrupo, { dataJogo, valor, nome, comple
   });
 }
 
+// Semana de folga: nada no grupo da pelada, só um aviso pros admins
+async function avisarFolga(agendaDoGrupo, { dataJogo, proximoJogo }) {
+  const cliente = sessao.cliente();
+  if (!cliente) throw new Error('bot desconectado');
+  console.log(`[agenda] ${dataJogo} é folga em ${agendaDoGrupo.chat_id}`);
+  for (const chatId of listarGruposAdmin()) {
+    try {
+      await cliente.sendText(chatId, `🤖📅 (agenda) 🏖️ ${dataJogo} é folga: não abri lista e fechei a da semana passada. Próximo jogo: *${proximoJogo}*.`);
+    } catch (err) { console.warn(`[agenda] aviso não saiu: ${err.message}`); }
+  }
+}
+
 setInterval(() => {
   const cliente = sessao.cliente();
   if (!cliente) return; // fora do ar: tenta de novo quando voltar
-  agenda.verificar(abrirListaAgendada).catch((err) => console.warn(`[agenda] erro: ${err.message}`));
+  agenda.verificar(abrirListaAgendada, Date.now(), avisarFolga).catch((err) => console.warn(`[agenda] erro: ${err.message}`));
   prazoMensalistas.verificar({
     enviarTexto: (chatId, texto) => cliente.sendText(chatId, texto),
     gruposAdmin: () => listarGruposAdmin(),

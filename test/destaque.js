@@ -65,6 +65,8 @@ function canalFalso(votosPorTitulo = {}) {
 
   const lista = pelada.getLista(pelada.criarLista(G, '30/10', 'Sexta 3h', 17, { criadaEm: '2026-10-28T16:00:00.000Z' }).lista.id);
   await caso('última sexta (30/10) acaba meia-noite', () => assert.strictEqual(destaque.fimDoJogoMs(lista), br(31, 10, 0)));
+  await caso('"Sexta 3h" fora da última do mês (18/12, antes da folga) acaba meia-noite', () =>
+    assert.strictEqual(destaque.fimDoJogoMs({ data_jogo: '18/12', nome: 'Sexta 3h', criada_em: '2026-12-16T16:00:00.000Z' }), br(19, 12, 0)));
 
   // Elenco e lista: Marcel é fixo (número fictício), Ana entrou pelo WhatsApp
   // dela, Ramon é convidado do Fabrício

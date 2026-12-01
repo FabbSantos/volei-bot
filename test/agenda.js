@@ -28,7 +28,7 @@ function caso(nome, fn) {
 }
 
 // "21/10 13:00" no horário de Brasília → instante
-const br = (dia, mes, hora, minuto = 0) => Date.UTC(2026, mes - 1, dia, hora + 3, minuto);
+const br = (dia, mes, hora, minuto = 0, ano = 2026) => Date.UTC(ano, mes - 1, dia, hora + 3, minuto);
 const QUARTA_13H_SEXTA = { dia_abertura: 3, hora: 13, minuto: 0, dia_jogo: 5 };
 
 console.log('\nagenda da lista');
@@ -55,6 +55,22 @@ caso('quarta 28/10 13h: sexta 30/10 é a última do mês', () => {
 });
 caso('virada de mês: quarta 30/12 abre a sexta 01/01', () =>
   assert.strictEqual(agenda.cicloAtual(QUARTA_13H_SEXTA, br(30, 12, 14)).dataJogo, '01/01'));
+caso('folga em 25/12 e 01/01: a sexta 18/12 vira a última do mês', () => {
+  const sem = agenda.cicloAtual(QUARTA_13H_SEXTA, br(16, 12, 13));
+  assert.strictEqual(sem.dataJogo, '18/12');
+  assert.strictEqual(sem.ultimaDoMes, false);
+  const com = agenda.cicloAtual(QUARTA_13H_SEXTA, br(16, 12, 13), ['25/12', '01/01']);
+  assert.strictEqual(com.ultimaDoMes, true);
+  assert.strictEqual(com.proximoJogo, '08/01');
+  assert.strictEqual(com.folga, false);
+});
+caso('quarta 23/12: o ciclo é a 25/12, de folga', () => {
+  const c = agenda.cicloAtual(QUARTA_13H_SEXTA, br(23, 12, 13), ['25/12', '01/01']);
+  assert.strictEqual(c.dataJogo, '25/12');
+  assert.strictEqual(c.folga, true);
+});
+caso('folga no meio do mês não mexe na última', () =>
+  assert.strictEqual(agenda.cicloAtual(QUARTA_13H_SEXTA, br(2, 12, 13), ['11/12']).ultimaDoMes, false));
 caso('dias e horas por extenso', () => {
   assert.strictEqual(agenda.lerDia('quarta'), 3);
   assert.strictEqual(agenda.lerDia('Quarta-feira'), 3);
@@ -193,6 +209,62 @@ async function fluxo() {
   caso('27/11 (última do mês) abre Sexta 3h normal, sem complemento', () => {
     assert.deepStrictEqual(abertas.at(-1), { dataJogo: '27/11', valor: 1700, nome: 'Sexta 3h' });
     assert.strictEqual(pelada.getListaMaisRecente(G).complemento_mensal_centavos, 0);
+  });
+
+  // Dezembro/2026: só 3 sextas (04, 11, 18); sem jogo em 25/12 e 01/01; volta 08/01
+  console.log('\nfolgas de fim de ano');
+  agenda.relogio.agora = () => br(1, 12, 10);
+  await admin('#agendalistade riachuelo folga 25/12 01/01');
+  caso('#agendalistade ... folga 25/12 01/01: confirma e mostra as próximas semanas', () => {
+    const t = respostas.at(-1);
+    assert.match(t, /🏖️ Sem jogo em 25\/12, 01\/01: a agenda não abre lista nessas datas/);
+    assert.match(t, /🏖️ \*25\/12\*: sem jogo/);
+    assert.match(t, /• \*04\/12\* — R\$ 12,00 · abre quarta 02\/12/);
+    assert.match(t, /• \*11\/12\* — R\$ 12,00/);
+    assert.match(t, /• \*18\/12\* — Sexta 3h R\$ 17,00 \(última do mês\) · abre quarta 16\/12/);
+    assert.match(t, /• \*25\/12\* — 🏖️ sem jogo\n• \*01\/01\* — 🏖️ sem jogo\n• \*08\/01\* — R\$ 12,00 · abre quarta 06\/01/);
+  });
+  await admin('#agendalistade riachuelo folga 24/12');
+  caso('folga fora de sexta: explica', () => assert.match(respostas.at(-1), /24\/12 não cai numa sexta/));
+  await admin('#agendalistade riachuelo');
+  caso('#agendalistade sem nada também mostra as folgas e as próximas semanas', () => {
+    assert.match(respostas.at(-1), /🏖️ \*01\/01\*: sem jogo/);
+    assert.match(respostas.at(-1), /Próximas semanas/);
+  });
+
+  const folgas = [];
+  const aoFolgar = async (a, info) => folgas.push(info);
+  await agenda.verificar(abrir, br(2, 12, 13), aoFolgar);
+  await agenda.verificar(abrir, br(9, 12, 13), aoFolgar);
+  caso('04/12 e 11/12 abrem normais', () =>
+    assert.deepStrictEqual(abertas.slice(-2), [{ dataJogo: '04/12', valor: null, nome: null }, { dataJogo: '11/12', valor: null, nome: null }]));
+  await agenda.verificar(abrir, br(16, 12, 13), aoFolgar);
+  caso('18/12 abre como Sexta 3h, R$ 17 (a última antes da folga)', () =>
+    assert.deepStrictEqual(abertas.at(-1), { dataJogo: '18/12', valor: 1700, nome: 'Sexta 3h' }));
+  const dezoito = pelada.getListaMaisRecente(G);
+  const antes = abertas.length;
+  await agenda.verificar(abrir, br(23, 12, 13), aoFolgar);
+  await agenda.verificar(abrir, br(23, 12, 14), aoFolgar);
+  caso('quarta 23/12: não abre nada, avisa uma vez só e fecha a de 18/12', () => {
+    assert.strictEqual(abertas.length, antes);
+    assert.deepStrictEqual(folgas, [{ dataJogo: '25/12', proximoJogo: '08/01' }]);
+    assert.strictEqual(pelada.getLista(dezoito.id).status, 'encerrada');
+    assert.ok(!pelada.listasDoGrupo(G).some((l) => l.data_jogo === '25/12'));
+  });
+  caso('a folga usada some', () => assert.deepStrictEqual(agenda.folgasDo(G), ['01/01']));
+  await agenda.verificar(abrir, br(30, 12, 13), aoFolgar);
+  caso('quarta 30/12: 01/01 também é folga', () => {
+    assert.strictEqual(abertas.length, antes);
+    assert.deepStrictEqual(folgas.at(-1), { dataJogo: '01/01', proximoJogo: '08/01' });
+  });
+  await agenda.verificar(abrir, br(6, 1, 13, 0, 2027), aoFolgar);
+  caso('quarta 06/01/2027: volta, a 08/01 abre normal', () =>
+    assert.deepStrictEqual(abertas.at(-1), { dataJogo: '08/01', valor: null, nome: null }));
+  await admin('#agendalistade riachuelo folga 15/01');
+  await admin('#agendalistade riachuelo folga 15/01 off');
+  caso('folga ... off devolve o jogo', () => {
+    assert.match(respostas.at(-1), /↩️ 15\/01 volta a ter jogo/);
+    assert.deepStrictEqual(agenda.folgasDo(G), []);
   });
 }
 
