@@ -79,6 +79,10 @@ function reiniciarMensalistas(chatId) {
 
 // Abre/fecha as inscrições da pré-lista de mensalistas (as vagas mensais)
 function abrirPreLista(chatId, abrir) {
+  // A virada pendente roda ANTES: senão o primeiro #mensalista do mês dispara
+  // a virada, que fecha as inscrições recém-abertas (02/12/2026: abriu 13h e
+  // todo mundo levou "inscrições fechadas")
+  processarViradaDoMes(chatId);
   const info = db.prepare('UPDATE grupos SET pre_lista_aberta = ? WHERE chat_id = ?').run(abrir ? 1 : 0, chatId);
   return info.changes > 0;
 }

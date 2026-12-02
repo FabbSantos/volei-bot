@@ -99,6 +99,18 @@ const ADM = 'admins@g.us';
     assert.strictEqual(enviados.length, antes);
   });
 
+  // 02/12/2026: abriram as inscrições no 1º contato do mês; o primeiro
+  // #mensalista disparava a virada, que fechava tudo de novo
+  console.log('\nvirada do mês x abrir inscrições');
+  const { db } = require('../src/nucleo/banco');
+  db.prepare("UPDATE grupos SET mes_processado = '2000-01', pre_lista_aberta = 0 WHERE chat_id = ?").run(G);
+  mensalistas.abrirPreLista(G, true);
+  mensalistas.listarMensalistas(G); // o que o #mensalista faz primeiro
+  await caso('abrir com a virada pendente: as inscrições continuam abertas', () =>
+    assert.strictEqual(grupos.getGrupo(G).pre_lista_aberta, 1));
+  await caso('e os não-fixos já saíram na virada', () =>
+    assert.ok(mensalistas.listarMensalistas(G).every((m) => m.fixo)));
+
   fecharBanco();
   fs.rmSync(pasta, { recursive: true, force: true });
   if (falhas) {
