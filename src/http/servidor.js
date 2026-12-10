@@ -3,7 +3,7 @@
 const path = require('path');
 const express = require('express');
 const { registrarPainel } = require('./painel');
-const { enviarArquivoNoChat } = require('../whatsapp/contatos');
+const { enviarArquivoNoChat, enviarFigurinhaNoChat, listarMembrosDoGrupo } = require('../whatsapp/contatos');
 const { enviarHtmlComoImagem } = require('../whatsapp/print');
 
 // sessao: ver whatsapp/sessao.js — o servidor só lê o estado e envia por ela
@@ -48,6 +48,18 @@ function criarServidor(sessao) {
       const cliente = sessao.cliente();
       if (!cliente) return Promise.reject(new Error('bot desconectado'));
       return enviarArquivoNoChat(cliente, chatId, caminho, legenda);
+    },
+    // O comando de admin rodado pelo painel (/api/comando) anuncia, marca e
+    // manda figurinha igual a quando é digitado no grupo dos admins
+    enviarFigurinhaPara: (chatId, caminho) => {
+      const cliente = sessao.cliente();
+      if (!cliente) return Promise.reject(new Error('bot desconectado'));
+      return enviarFigurinhaNoChat(cliente, chatId, caminho);
+    },
+    getMembrosDoGrupo: (chatId) => {
+      const cliente = sessao.cliente();
+      if (!cliente) return Promise.reject(new Error('bot desconectado'));
+      return listarMembrosDoGrupo(cliente, chatId);
     },
   });
 
