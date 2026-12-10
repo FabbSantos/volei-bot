@@ -287,6 +287,28 @@ async function fluxo() {
     assert.match(respostas.at(-1), /↩️ 15\/01 volta a ter jogo/);
     assert.deepStrictEqual(agenda.folgasDo(G), []);
   });
+
+  // 10/12/2026: a sexta de 2h virou de 3h com a lista aberta e gente já paga
+  console.log('\npreço subiu depois do ✅');
+  const ANA = '5521955555555@c.us';
+  const sub = pelada.criarLista(G, '22/01').lista;
+  pelada.adicionarEntrada(sub.id, 'Ana', ANA);
+  pelada.marcarPagoPorNumero(sub.id, ANA, true);
+  caso('Ana paga os R$ 12 e fica em dia', () => assert.ok(!pelada.resumoPagamentos(sub.id).pendentes.includes('Ana')));
+  pelada.setarValorLista(sub.id, 1700);
+  pelada.setarComplementoMensal(sub.id, 500);
+  caso('virou R$ 17 com complemento R$ 5: Ana e os mensalistas devem "(+R$ 5,00)"', () =>
+    assert.deepStrictEqual(pelada.resumoPagamentos(sub.id).pendentes.sort(), ['Ana (+R$ 5,00)', 'Bianca (+R$ 5,00)', 'Marcel (+R$ 5,00)']));
+  caso('a lista mostra "Ana ✅ (falta R$ 5,00)"', () =>
+    assert.match(pelada.montarListaFormatada(sub.id, '22/01'), /Ana ✅ \(falta R\$ 5,00\)/));
+  pelada.marcarPagoPorNumero(sub.id, ANA, true);
+  pelada.marcarPagoPorNumero(sub.id, M1, true);
+  caso('Ana paga a diferença e o Marcel o ➕: os dois em dia, caixa R$ 17 + R$ 5', () => {
+    const r = pelada.resumoPagamentos(sub.id);
+    assert.deepStrictEqual(r.pendentes, ['Bianca (+R$ 5,00)']);
+    assert.strictEqual(r.arrecadadoCentavos, 2200);
+    assert.doesNotMatch(pelada.montarListaFormatada(sub.id, '22/01'), /falta/);
+  });
 }
 
 fluxo()

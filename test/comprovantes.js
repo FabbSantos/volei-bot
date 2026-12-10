@@ -111,6 +111,15 @@ caso('complemento: R$ 17 continua sendo a lista (Ryan)', () =>
   assert.strictEqual(alvos(dec({ lista: FERIADO, entradas: comMensais, leitura: leitura({ valor_centavos: 1700 }), remetente: '5521900000005@c.us' })), 'Ryan'));
 caso('complemento: R$ 22 (lista + complemento) fica pros admins', () =>
   assert.strictEqual(dec({ lista: FERIADO, entradas: comMensais, leitura: leitura({ valor_centavos: 2200 }), remetente: MARCEL }).acao, 'perguntar'));
+// 11/12/2026: a sexta de 2h virou de 3h (R$ 12 → R$ 17) com gente já paga
+const SUBIU = { ...LISTA, valor_centavos: 1700, complemento_mensal_centavos: 500 };
+const comPagoVelho = [...comMensais.filter((x) => x.id !== 5), e(5, 'Ryan', '5521900000005@c.us', { pago: 1, valor_pago_centavos: 1200 })];
+caso('preço subiu: Ryan, que pagou R$ 12, manda R$ 5 — fecha a diferença dele', () =>
+  assert.strictEqual(alvos(dec({ lista: SUBIU, entradas: comPagoVelho, leitura: leitura({ valor_centavos: 500 }), remetente: '5521900000005@c.us' })), 'Ryan'));
+caso('preço subiu: quem pagou R$ 17 cheio não entra na diferença', () => {
+  const quites = [...comMensais.filter((x) => x.id !== 5), e(5, 'Ryan', '5521900000005@c.us', { pago: 1, valor_pago_centavos: 1700 })];
+  assert.strictEqual(dec({ lista: SUBIU, entradas: quites, leitura: leitura({ valor_centavos: 500 }), remetente: '5521900000005@c.us' }).acao, 'perguntar');
+});
 caso('Thiago manda R$ 24 sem legenda: ele e a Duda', () =>
   assert.strictEqual(alvos(dec({ leitura: leitura({ valor_centavos: 2400 }), remetente: THIAGO, dependentes: [{ dependente_nome: 'Duda', dependente_numero: DUDA }] })), 'Duda, Thiago Rodrigues'));
 caso('Thiago manda R$ 12 sem legenda, os dois devendo: pergunta', () => {

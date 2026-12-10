@@ -340,15 +340,17 @@ function montarListaFormatada(listaId, dataJogo) {
   const marcaReveza = (p) => (p.reveza_com
     ? ` 🔄 ${p.reveza_com}`
     : titularDe.has(normalizarTexto(p.nome)) ? ` (reveza c/ ${titularDe.get(normalizarTexto(p.nome))})` : '');
+  const falta = faltaDoPago(lista, mesPago);
+  const faltaTexto = (p) => (falta(p) ? ` (falta ${formatarReais(falta(p))})` : '');
   const rotulo = (p) => {
     if (p.mensalista) {
-      return `${p.nome} — Mensal${mesPago(p) ? ' ✅' : ''}${p.pago ? ' ➕' : ''}${marcaReveza(p)}`;
+      return `${p.nome} — Mensal${mesPago(p) ? ' ✅' : ''}${p.pago ? ' ➕' : ''}${faltaTexto(p)}${marcaReveza(p)}`;
     }
-    return `${p.nome}${p.pago ? ' ✅' : ''}${marcaReveza(p)}`;
+    return `${p.nome}${p.pago ? ' ✅' : ''}${faltaTexto(p)}${marcaReveza(p)}`;
   };
 
   const principal = db.prepare(
-    "SELECT nome, pago, numero, mensalista, reveza_com FROM entradas WHERE lista_id = ? AND tipo = 'principal' ORDER BY timestamp ASC, id ASC"
+    "SELECT nome, pago, valor_pago_centavos, numero, mensalista, reveza_com FROM entradas WHERE lista_id = ? AND tipo = 'principal' ORDER BY timestamp ASC, id ASC"
   ).all(listaId);
 
   let texto = `📋 *${lista?.nome || 'Lista do vôlei'} — ${dataJogo}*\n`;
@@ -362,7 +364,7 @@ function montarListaFormatada(listaId, dataJogo) {
     : '_(vazia)_';
 
   const espera = db.prepare(
-    "SELECT nome, pago, numero, mensalista, reveza_com FROM entradas WHERE lista_id = ? AND tipo = 'espera' ORDER BY timestamp ASC, id ASC"
+    "SELECT nome, pago, valor_pago_centavos, numero, mensalista, reveza_com FROM entradas WHERE lista_id = ? AND tipo = 'espera' ORDER BY timestamp ASC, id ASC"
   ).all(listaId);
   // Grupo sem espera (--0) não mostra a seção, a não ser que alguém tenha
   // sobrado nela (ex: lista foi encolhida depois de cheia)
@@ -401,9 +403,11 @@ function montarListaFormatada(listaId, dataJogo) {
 // o que já entrou em caixa não é reescrito
 function aplicarPago(entrada, listaId, pago) {
   const lista = getLista(listaId);
-  // Mensalista numa lista com complemento: o ➕ dele vale o complemento
-  const mensalista = db.prepare('SELECT mensalista FROM entradas WHERE id = ?').get(entrada.id)?.mensalista;
-  const valorDaVez = mensalista && lista?.complemento_mensal_centavos ? lista.complemento_mensal_centavos : (lista?.valor_centavos || 0);
+  // Mensalista de mês pago numa lista com complemento: o ➕ dele vale o
+  // complemento. Sem o mês pago, ele deve a lista inteira, como avulso.
+  const linha = db.prepare('SELECT mensalista, numero FROM entradas WHERE id = ?').get(entrada.id);
+  const doComplemento = linha?.mensalista && lista?.complemento_mensal_centavos && mensalistaComMesPago(lista)(linha);
+  const valorDaVez = doComplemento ? lista.complemento_mensal_centavos : (lista?.valor_centavos || 0);
   const valorPago = pago ? valorDaVez : 0;
   db.prepare('UPDATE entradas SET pago = ?, valor_pago_centavos = ? WHERE id = ?')
     .run(pago ? 1 : 0, valorPago, entrada.id);
@@ -425,6 +429,20 @@ function marcarPagoPorNumero(listaId, numero, pago) {
   return aplicarPago(alvo, listaId, pago);
 }
 
+// Quanto falta pra quem JÁ PAGOU, quando o valor da lista subiu depois do ✅.
+// O que vale é o snapshot do #pago: devia o complemento (mensalista de mês
+// pago) ou a lista inteira (avulso, ou mensalista sem o mês). Snapshot zerado
+// é ✅ antigo, de antes do snapshot existir: conta como quitado.
+function faltaDoPago(lista, mesPago) {
+  const valor = lista?.valor_centavos || 0;
+  const complemento = lista?.complemento_mensal_centavos || 0;
+  return (e) => {
+    if (!e.pago || !e.valor_pago_centavos) return 0;
+    const devido = e.mensalista && complemento && mesPago(e) ? complemento : valor;
+    return Math.max(0, devido - e.valor_pago_centavos);
+  };
+}
+
 function resumoPagamentos(listaId) {
   const lista = getLista(listaId);
   const entradas = listarCombinada(listaId);
@@ -442,8 +460,12 @@ function resumoPagamentos(listaId) {
   // Com complemento (sexta que a mensalidade não cobre inteira), o mês pago não
   // basta: o mensalista só fica em dia com o ➕ — e a cobrança diz quanto falta
   const complemento = lista?.complemento_mensal_centavos || 0;
-  const estaEmDia = (e) => Boolean(e.pago) || (e.mensalista && mesPago(e) && !complemento);
+  // Pagou e o preço subiu depois (11/12/2026: sexta de 2h virou de 3h, R$ 12
+  // → R$ 17): o ✅ com o valor velho deixa a diferença em aberto
+  const falta = faltaDoPago(lista, mesPago);
+  const estaEmDia = (e) => (Boolean(e.pago) && !falta(e)) || (e.mensalista && mesPago(e) && !complemento);
   const rotuloPendente = (e) => {
+    if (e.pago && falta(e)) return `${e.nome} (+${formatarReais(falta(e))})`;
     if (!e.mensalista) return e.nome;
     return complemento && mesPago(e) ? `${e.nome} (+${formatarReais(complemento)})` : `${e.nome} (mês)`;
   };
@@ -608,7 +630,13 @@ function historico(chatId) {
   ).all(chatId);
 }
 
+// Quanto falta pra essa entrada já paga (0 = quitada) — pro "já está pago"
+function faltaDaEntrada(lista, entrada) {
+  return faltaDoPago(lista, mensalistaComMesPago(lista))(entrada);
+}
+
 module.exports = {
+  faltaDaEntrada,
   quandoApagarLista,
   promoverEsperaDaListaAtiva,
   criarLista,

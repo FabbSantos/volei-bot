@@ -121,7 +121,10 @@ function decidir({
   if (complemento && leitura.valor_centavos && leitura.valor_centavos % valor !== 0
     && leitura.valor_centavos % complemento === 0) {
     const quantos = leitura.valor_centavos / complemento;
-    const devendo = entradas.filter((e) => e.mensalista && !e.pago && e.tipo === 'principal');
+    // Deve o complemento: mensalista sem o ➕, ou quem pagou o valor velho e o
+    // preço subiu exatamente o complemento (11/12/2026: R$ 12 → R$ 17)
+    const pagouAntesDeSubir = (e) => e.pago && e.valor_pago_centavos > 0 && valor - e.valor_pago_centavos === complemento;
+    const devendo = entradas.filter((e) => e.tipo === 'principal' && ((e.mensalista && !e.pago) || pagouAntesDeSubir(e)));
     const meus = devendo.filter((e) => (e.numero && usuario(e.numero) === usuario(remetente))
       || ehDoRemetente(e) || (leitura.pagador_nome && nomeCasa(e.nome, leitura.pagador_nome)));
     const citados = leitura.legenda_para.map((n) => devendo.find((e) => normalizarTexto(e.nome) === normalizarTexto(n))).filter(Boolean);

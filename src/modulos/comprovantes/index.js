@@ -394,7 +394,8 @@ async function resolverComprovante(msg, id, texto) {
   if (!lista) return msg.reply('A lista desse comprovante não existe mais.');
   const r = acharAlvos(lista, texto);
   if (r.erro) return msg.reply(`Não marquei: ${r.erro}. Confere com *#listade*.`);
-  const jaPagos = r.alvos.filter((e) => e.pago);
+  // Pago com o valor velho (o preço subiu depois) ainda pode pagar a diferença
+  const jaPagos = r.alvos.filter((e) => e.pago && !pelada.faltaDaEntrada(lista, e));
   if (jaPagos.length) return msg.reply(`${jaPagos.map((e) => e.nome).join(', ')} já está pago.`);
 
   const marcados = marcar(lista, r.alvos);
